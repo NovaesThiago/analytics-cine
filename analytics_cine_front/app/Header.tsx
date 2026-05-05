@@ -48,25 +48,23 @@ export function Header() {
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8">
-            <Link 
-              href="/" 
-              className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium"
-            >
-              Dashboard
-            </Link>
-            <Link 
-              href="/cinemas" 
-              className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium"
-            >
-              Cinemas
-            </Link>
-            <Link 
-              href="/patterns" 
-              className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium"
-            >
-              Padrões
-            </Link>
+          <nav className="hidden md:flex items-center gap-6">
+            {[
+              ['/', 'Dashboard'],
+              ['/sentiment', 'Sentimento'],
+              ['/topics', 'Tópicos'],
+              ['/movies', 'Filmes'],
+              ['/predictions', 'Predições'],
+              ['/search', 'Busca'],
+            ].map(([href, label]) => (
+              <Link
+                key={href}
+                href={href}
+                className="text-sm text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium"
+              >
+                {label}
+              </Link>
+            ))}
           </nav>
 
           <button
