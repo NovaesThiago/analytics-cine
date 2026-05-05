@@ -44,13 +44,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('theme', newTheme);
   };
 
-  // Durante SSR e primeira renderização, não fornece o contexto
-  if (!isClient) {
-    return <>{children}</>;
-  }
-
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme: isClient ? toggleTheme : () => {} }}>
       {children}
     </ThemeContext.Provider>
   );
