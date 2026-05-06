@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Tailwind v4 não honra mais `darkMode: 'class'` do tailwind.config.ts
+   por padrão. Esta diretiva ativa o variante `dark:` quando o html
+   (ou qualquer ancestral) tem a classe `.dark` aplicada. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   :root {
     --background-light: #f8f9fa;
@@ -9,14 +14,13 @@
     --accent-secondary: #8b5cf6;
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --background-light: #0f0f1e;
-      --background-darker: #1a1a2e;
-      --foreground-light: #e0e0e0;
-      --accent: #60a5fa;
-      --accent-secondary: #a78bfa;
-    }
+  /* Reage à classe .dark no <html>, não ao SO. */
+  .dark {
+    --background-light: #0f0f1e;
+    --background-darker: #1a1a2e;
+    --foreground-light: #e0e0e0;
+    --accent: #60a5fa;
+    --accent-secondary: #a78bfa;
   }
 }
 
@@ -54,34 +58,31 @@ body::before {
   z-index: -1;
 }
 
-@media (prefers-color-scheme: dark) {
-  body::before {
-    background: 
-      radial-gradient(
-        circle at 20% 50%,
-        rgba(59, 130, 246, 0.1) 0%,
-        transparent 50%
-      ),
-      radial-gradient(
-        circle at 80% 80%,
-        rgba(139, 92, 246, 0.1) 0%,
-        transparent 50%
-      );
-  }
+.dark body::before {
+  background:
+    radial-gradient(
+      circle at 20% 50%,
+      rgba(59, 130, 246, 0.1) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      circle at 80% 80%,
+      rgba(139, 92, 246, 0.1) 0%,
+      transparent 50%
+    );
 }
 
-/* Glassmorphism effect */
+/* Glassmorphism effect — usa a classe .dark no <html> para alternar,
+   alinhado com o toggle de tema (não depende mais do SO). */
 .glass {
   @apply backdrop-blur-2xl;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
-@media (prefers-color-scheme: dark) {
-  .glass {
-    background: rgba(15, 15, 30, 0.8);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-  }
+.dark .glass {
+  background: rgba(15, 23, 42, 0.75);     /* slate-900 com alpha */
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /* Smooth scrollbar */

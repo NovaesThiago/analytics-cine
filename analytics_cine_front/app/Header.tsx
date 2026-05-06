@@ -4,10 +4,11 @@
 import Link from 'next/link';
 import { useTheme } from './theme-provider';
 import { Sun, Moon, Film, ChevronDown } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const ANALYTICS_NAV: [string, string][] = [
   ['/', 'Dashboard'],
+  ['/conversas', 'Conversas'],
   ['/sentiment', 'Sentimento'],
   ['/topics', 'Tópicos'],
   ['/movies', 'Filmes'],
@@ -29,20 +30,18 @@ export function Header() {
   const { theme, toggleTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
-  const adminRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  // Fecha o dropdown ao trocar de tema só pra não ficar fantasma
   useEffect(() => {
-    function onClick(e: MouseEvent) {
-      if (adminRef.current && !adminRef.current.contains(e.target as Node)) {
-        setAdminOpen(false);
-      }
+    function onEsc(e: KeyboardEvent) {
+      if (e.key === 'Escape') setAdminOpen(false);
     }
-    if (adminOpen) document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
+    if (adminOpen) document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
   }, [adminOpen]);
 
   return (
@@ -71,10 +70,13 @@ export function Header() {
 
             <span className="w-px h-5 bg-gray-300/60 dark:bg-gray-700/60" aria-hidden />
 
-            <div className="relative" ref={adminRef}>
+            <div className="relative">
               <button
+                type="button"
                 onClick={() => setAdminOpen((v) => !v)}
-                className="text-sm text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium inline-flex items-center gap-1"
+                className="text-sm text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium inline-flex items-center gap-1 cursor-pointer"
+                aria-haspopup="menu"
+                aria-expanded={adminOpen}
               >
                 Admin
                 <ChevronDown
@@ -83,37 +85,50 @@ export function Header() {
               </button>
 
               {adminOpen && (
-                <div className="absolute right-0 mt-2 w-56 glass rounded-xl border border-white/20 dark:border-white/10 shadow-xl py-2">
-                  {ADMIN_NAV.map(([href, label]) => (
-                    <Link
-                      key={href}
-                      href={href}
-                      onClick={() => setAdminOpen(false)}
-                      className="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-white/40 dark:hover:bg-white/5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                    >
-                      {label}
-                    </Link>
-                  ))}
-                </div>
+                <>
+                  {/* Backdrop transparente: clicar fora fecha o menu */}
+                  <button
+                    type="button"
+                    aria-label="Fechar menu"
+                    onClick={() => setAdminOpen(false)}
+                    className="fixed inset-0 z-40 cursor-default bg-transparent"
+                  />
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-56 z-50 rounded-xl shadow-xl py-2 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700"
+                  >
+                    {ADMIN_NAV.map(([href, label]) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        role="menuitem"
+                        onClick={() => setAdminOpen(false)}
+                        className="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                      >
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           </nav>
 
-          {/* Theme toggle — ícone só renderiza após mount p/ evitar mismatch */}
+          {/* Theme toggle — sempre renderiza um ícone (Moon como fallback
+              durante SSR/antes do mount) e suprime aviso de hidratação. */}
           <button
+            type="button"
             onClick={toggleTheme}
-            className="p-2 rounded-lg glass hover:shadow-glass-light dark:hover:shadow-glass-dark transition-all"
+            className="p-2 rounded-lg bg-white/70 dark:bg-slate-800/70 backdrop-blur border border-gray-200/50 dark:border-gray-700/50 hover:bg-white/90 dark:hover:bg-slate-700/80 transition-all"
             aria-label="Alternar tema"
             suppressHydrationWarning
           >
-            <span suppressHydrationWarning className="block w-5 h-5">
-              {mounted ? (
-                theme === 'light' ? (
-                  <Moon className="w-5 h-5 text-gray-700" />
-                ) : (
-                  <Sun className="w-5 h-5 text-gray-300" />
-                )
-              ) : null}
+            <span suppressHydrationWarning>
+              {mounted && theme === 'dark' ? (
+                <Sun className="w-5 h-5 text-amber-400" />
+              ) : (
+                <Moon className="w-5 h-5 text-slate-700 dark:text-slate-200" />
+              )}
             </span>
           </button>
         </div>

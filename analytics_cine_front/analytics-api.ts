@@ -201,6 +201,34 @@ export interface Anomaly {
   description: string;
 }
 
+// ----- Tipos da Fase 5 (conversas / chat) ----------------------------------
+
+export interface ChatSummary {
+  chat_id: string;
+  cinema_name: string;
+  city?: string;
+  member_count?: number;
+  last_message: string;
+  last_ts: string;
+  last_sender?: string;
+  unread_count: number;
+  message_count: number;
+}
+
+export interface ChatMessage {
+  id: number | string;
+  chat_id: string;
+  text: string;
+  timestamp: string;
+  sender_handle: string;
+  sender_name: string;
+  is_bot: boolean;
+  sentiment_label?: string;
+  intent?: string;
+  reply_to_id?: number | string;
+  pending?: boolean;          // mensagem otimisticamente adicionada
+}
+
 // ----- Cliente axios -------------------------------------------------------
 
 const api = axios.create({
@@ -342,6 +370,36 @@ const MOCK = {
       { id: 'a1', ts: hAgo(0.6),  cinema_id: '-1004567', cinema_name: 'UCI Anália Franco',   kind: 'sentiment_drop', delta: -0.34, description: 'queda média de sentimento em 6h' },
       { id: 'a2', ts: hAgo(2.4),  cinema_id: '-1009876', cinema_name: 'Cinemark Eldorado',   kind: 'volume_spike',   delta:  3.20, description: 'pico de mensagens 3.2× a média' },
       { id: 'a3', ts: hAgo(18.0), cinema_id: '-1006543', cinema_name: 'Espaço Itaú Pompeia', kind: 'volume_drop',    delta: -0.92, description: 'sem mensagens em 24h (cinema ativo)' },
+    ];
+  },
+
+  chats(): ChatSummary[] {
+    return [
+      { chat_id: '-1001234', cinema_name: 'Cinépolis Morumbi',     city: 'São Paulo',      member_count: 1842, last_message: 'alguém viu a sessão das 21h?',                last_ts: hAgo(0.05), last_sender: '@mariana_s',  unread_count: 3, message_count: 28412 },
+      { chat_id: '-1009876', cinema_name: 'Cinemark Eldorado',     city: 'São Paulo',      member_count: 1511, last_message: 'os ingressos do feriado já abriram',         last_ts: hAgo(0.4),  last_sender: '@cine.bot',   unread_count: 0, message_count: 22104 },
+      { chat_id: '-1004567', cinema_name: 'UCI Anália Franco',     city: 'São Paulo',      member_count: 1204, last_message: 'sessão atrasou 40 min e ninguém deu satisfação', last_ts: hAgo(2.6),  last_sender: '@joao.r',     unread_count: 2, message_count: 18440 },
+      { chat_id: '-1003322', cinema_name: 'Petra Belas Artes',     city: 'São Paulo',      member_count:  942, last_message: 'a programação cult dessa semana é incrível',  last_ts: hAgo(5.0),  last_sender: '@cinefila',   unread_count: 0, message_count: 12780 },
+      { chat_id: '-1005566', cinema_name: 'Estação NET Botafogo',  city: 'Rio de Janeiro', member_count:  712, last_message: 'pessoal, alguém vai no Cabaret hoje?',       last_ts: hAgo(7.2),  last_sender: '@anaclara',   unread_count: 1, message_count:  9320 },
+      { chat_id: '-1007890', cinema_name: 'Cinemark Recife Plaza', city: 'Recife',         member_count:  504, last_message: 'a sala 5 tá com som baixo de novo',          last_ts: hAgo(20),   last_sender: '@pedroh',     unread_count: 0, message_count:  7812 },
+      { chat_id: '-1002211', cinema_name: 'Cinépolis JK',          city: 'São Paulo',      member_count:  341, last_message: 'pré-estreia confirmada para sexta',           last_ts: hAgo(36),   last_sender: '@cine.bot',   unread_count: 0, message_count:  5402 },
+    ];
+  },
+
+  // Conversa simulada com mistura de usuários e o bot.
+  chatMessages(chatId: string): ChatMessage[] {
+    const t = (h: number) => hAgo(h);
+    const seed = chatId.slice(-4);
+    const cn = MOCK.chats().find((c) => c.chat_id === chatId)?.cinema_name ?? chatId;
+    return [
+      { id: `${seed}-1`,  chat_id: chatId, text: 'Bom dia pessoal! Quem vai conferir o lançamento de hoje?',                                          timestamp: t(6.5),  sender_handle: '@mariana_s',  sender_name: 'Mariana Silva',     is_bot: false, sentiment_label: 'positive', intent: 'small_talk' },
+      { id: `${seed}-2`,  chat_id: chatId, text: 'Eu vou! Sessão das 19h. Já comprei ingresso pelo app.',                                              timestamp: t(6.3),  sender_handle: '@joao.r',     sender_name: 'João Ribeiro',      is_bot: false, sentiment_label: 'positive', intent: 'small_talk' },
+      { id: `${seed}-3`,  chat_id: chatId, text: `Olá! 👋 Para o ${cn}, hoje temos: 14h, 17h, 19h e 21h45. Sala 5 com Dolby Atmos. Bons filmes!`,        timestamp: t(6.2),  sender_handle: '@cine.bot',   sender_name: 'CineBot',           is_bot: true,  intent: 'info_session' },
+      { id: `${seed}-4`,  chat_id: chatId, text: 'A pipoca tá um absurdo de cara hoje em dia 😡',                                                      timestamp: t(4.0),  sender_handle: '@silvio.m',   sender_name: 'Silvio Mendes',     is_bot: false, sentiment_label: 'negative', intent: 'complaint' },
+      { id: `${seed}-5`,  chat_id: chatId, text: 'Concordo, mas o filme em si vale a pena, viu',                                                       timestamp: t(3.8),  sender_handle: '@cinefila',   sender_name: 'Cinéfila',          is_bot: false, sentiment_label: 'neutral',  intent: 'small_talk' },
+      { id: `${seed}-6`,  chat_id: chatId, text: 'Alguém viu o filme devorador de umas coisa la? Ouvi dizer que é bom',                               timestamp: t(2.1),  sender_handle: '@anaclara',   sender_name: 'Ana Clara',         is_bot: false, sentiment_label: 'positive', intent: 'recommendation' },
+      { id: `${seed}-7`,  chat_id: chatId, text: '🎬 Você quis dizer **Devorador de Estrelas** (2023)? Está em cartaz na sala 3 às 21h. Sinopse: um documentário sobre o colapso de uma estrela vista por três astrônomos rivais.', timestamp: t(2.0),  sender_handle: '@cine.bot',   sender_name: 'CineBot',           is_bot: true,  intent: 'movie_resolve', reply_to_id: `${seed}-6` },
+      { id: `${seed}-8`,  chat_id: chatId, text: 'Issoooo! Obrigada hahaha sempre esqueço o nome',                                                     timestamp: t(1.95), sender_handle: '@anaclara',   sender_name: 'Ana Clara',         is_bot: false, sentiment_label: 'positive', intent: 'thanks' },
+      { id: `${seed}-9`,  chat_id: chatId, text: 'alguém viu a sessão das 21h?',                                                                       timestamp: t(0.05), sender_handle: '@mariana_s',  sender_name: 'Mariana Silva',     is_bot: false, sentiment_label: 'neutral',  intent: 'question' },
     ];
   },
 };
@@ -495,6 +553,49 @@ export const analyticsAPI = {
         requested_by: 'br@brnx.com.br',
         requested_at: new Date().toISOString(),
       };
+    }
+  },
+
+  // Fase 5 — conversas (chat estilo WhatsApp Web)
+  async getChats(): Promise<ChatSummary[]> {
+    return safeGet<ChatSummary[]>('/chat/list', undefined, MOCK.chats());
+  },
+  async getChatMessages(chatId: string, limit = 200): Promise<ChatMessage[]> {
+    return safeGet<ChatMessage[]>(
+      `/chat/${encodeURIComponent(chatId)}/messages`,
+      { limit },
+      MOCK.chatMessages(chatId),
+    );
+  },
+  async sendBotMessage(chatId: string, text: string, replyToId?: number | string): Promise<ChatMessage> {
+    const optimistic: ChatMessage = {
+      id: 'pending-' + Math.random().toString(36).slice(2, 8),
+      chat_id: chatId,
+      text,
+      timestamp: new Date().toISOString(),
+      sender_handle: '@cine.bot',
+      sender_name: 'CineBot',
+      is_bot: true,
+      reply_to_id: replyToId,
+    };
+    try {
+      const r = await api.post(`/chat/${encodeURIComponent(chatId)}/send`, {
+        text,
+        reply_to_id: replyToId,
+      });
+      return (r.data as ChatMessage) ?? optimistic;
+    } catch (err: unknown) {
+      const e = err as {
+        response?: { status?: number; data?: { error?: string } };
+        message?: string;
+      };
+      // Erro HTTP do backend (4xx/5xx) — propaga pra UI mostrar feedback.
+      if (e.response) {
+        const msg = e.response.data?.error || `HTTP ${e.response.status}`;
+        throw new Error(msg);
+      }
+      // Erro de rede / backend offline — fallback otimista pra demo.
+      return optimistic;
     }
   },
 };
