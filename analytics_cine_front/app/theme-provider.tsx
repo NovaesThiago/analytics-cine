@@ -1,7 +1,13 @@
 // app/theme-provider.tsx
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
 
 type Theme = 'light' | 'dark';
 
@@ -12,49 +18,57 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+function readInitialTheme(): Theme {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    const saved = localStorage.getItem('theme');
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    /* ignora */
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  // Começa como 'light' no SSR (sem acesso a window/localStorage); o
+  // primeiro useEffect já alinha com o estado real do cliente.
   const [theme, setTheme] = useState<Theme>('light');
-  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    setIsClient(true);
-    // Recupera o tema do localStorage
-    const savedTheme = localStorage.getItem('theme') as Theme | null;
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const initialTheme = savedTheme || (prefersDark ? 'dark' : 'light');
-    
-    setTheme(initialTheme);
-    
-    // Aplica a classe dark no html
-    if (initialTheme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    setTheme(readInitialTheme());
   }, []);
 
-  const toggleTheme = () => {
-    const newTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(newTheme);
-    if (newTheme === 'dark') {
-      document.documentElement.classList.add('dark');
+  // Sempre que o tema mudar, aplica a classe no <html> e persiste.
+  useEffect(() => {
+    const html = document.documentElement;
+    if (theme === 'dark') {
+      html.classList.add('dark');
     } else {
-      document.documentElement.classList.remove('dark');
+      html.classList.remove('dark');
     }
-    localStorage.setItem('theme', newTheme);
-  };
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      /* ignora */
+    }
+  }, [theme]);
+
+  // Functional setState — não depende de closure sobre `theme`.
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme: isClient ? toggleTheme : () => {} }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );
 }
 
-export const useTheme = () => {
-  const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error('useTheme must be used within ThemeProvider');
-  }
-  return context;
+export const useTheme = (): ThemeContextType => {
+  const ctx = useContext(ThemeContext);
+  // Defensivo: se algum componente foi montado fora do provider, devolve
+  // um par estável em vez de derrubar a árvore com `throw`.
+  if (!ctx) return { theme: 'light', toggleTheme: () => {} };
+  return ctx;
 };

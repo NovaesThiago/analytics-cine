@@ -45,27 +45,6 @@ export function Header() {
     return () => document.removeEventListener('mousedown', onClick);
   }, [adminOpen]);
 
-  // Evita erro de hidratação
-  if (!mounted) {
-    return (
-      <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/80 dark:bg-slate-950/80 border-b border-gray-200/50 dark:border-gray-800/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-2 group">
-              <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600">
-                <Film className="w-5 h-5 text-white" />
-              </div>
-              <span className="font-bold text-lg bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">
-                CineAnalytics
-              </span>
-            </div>
-            <div className="w-10"></div>
-          </div>
-        </div>
-      </header>
-    );
-  }
-
   return (
     <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/80 dark:bg-slate-950/80 border-b border-gray-200/50 dark:border-gray-800/50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -98,7 +77,9 @@ export function Header() {
                 className="text-sm text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium inline-flex items-center gap-1"
               >
                 Admin
-                <ChevronDown className={`w-4 h-4 transition-transform ${adminOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform ${adminOpen ? 'rotate-180' : ''}`}
+                />
               </button>
 
               {adminOpen && (
@@ -118,18 +99,37 @@ export function Header() {
             </div>
           </nav>
 
+          {/* Theme toggle — ícone só renderiza após mount p/ evitar mismatch */}
           <button
             onClick={toggleTheme}
             className="p-2 rounded-lg glass hover:shadow-glass-light dark:hover:shadow-glass-dark transition-all"
-            aria-label="Toggle theme"
+            aria-label="Alternar tema"
+            suppressHydrationWarning
           >
-            {theme === 'light' ? (
-              <Moon className="w-5 h-5 text-gray-700" />
-            ) : (
-              <Sun className="w-5 h-5 text-gray-300" />
-            )}
+            <span suppressHydrationWarning className="block w-5 h-5">
+              {mounted ? (
+                theme === 'light' ? (
+                  <Moon className="w-5 h-5 text-gray-700" />
+                ) : (
+                  <Sun className="w-5 h-5 text-gray-300" />
+                )
+              ) : null}
+            </span>
           </button>
         </div>
+
+        {/* Nav mobile — links em duas linhas abaixo do header */}
+        <nav className="md:hidden flex flex-wrap gap-x-4 gap-y-1 pb-3 -mt-1">
+          {[...ANALYTICS_NAV, ...ADMIN_NAV].map(([href, label]) => (
+            <Link
+              key={href}
+              href={href}
+              className="text-xs text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
       </div>
     </header>
   );
