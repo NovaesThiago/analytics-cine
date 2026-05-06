@@ -1,11 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { analyticsAPI, type SentimentTrendPoint, type SentimentDistribution } from '@/analytics-api';
+import {
+  analyticsAPI,
+  type SentimentTrendPoint,
+  type SentimentDistribution,
+} from '@/analytics-api';
 import { useFilters } from '../FiltersContext';
 import { FiltersBar } from '../FiltersBar';
 import { SentimentTimeline } from '../SentimentTimeline';
 import { SentimentDonut } from '../SentimentDonut';
+import { PageHeader } from '../_ui/PageHeader';
 
 export default function SentimentPage() {
   const { startDate, endDate, cinemaId } = useFilters();
@@ -25,23 +30,22 @@ export default function SentimentPage() {
         setTrend(t);
         setDist(d);
       })
-      .catch(() => {
-        if (cancelled) return;
-        setTrend([]);
-        setDist([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+      .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
   }, [startDate, endDate, cinemaId]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <h1 className="text-2xl font-bold">Análise de Sentimento</h1>
-      <FiltersBar />
+    <div>
+      <PageHeader
+        index="02 · sentiment"
+        title="Sentimento."
+        caption="Polaridade média (-1 a +1) das mensagens, ao longo do tempo e em distribuição."
+      />
+      <div className="mb-6">
+        <FiltersBar />
+      </div>
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
           <SentimentTimeline data={trend} loading={loading} />

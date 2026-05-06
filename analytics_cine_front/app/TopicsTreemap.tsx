@@ -9,11 +9,10 @@ interface Props {
   onSelect?: (topic: string) => void;
 }
 
-function colorForSentiment(score: number): string {
-  // -1 vermelho, 0 cinza, +1 verde
-  if (score > 0.2) return '#10b981';
-  if (score < -0.2) return '#ef4444';
-  return '#6366f1';
+function shadeFor(score: number): string {
+  if (score > 0.2) return 'var(--color-ok)';
+  if (score < -0.2) return 'var(--color-alert)';
+  return 'var(--color-ink-2)';
 }
 
 export function TopicsTreemap({ data, loading, onSelect }: Props) {
@@ -24,49 +23,79 @@ export function TopicsTreemap({ data, loading, onSelect }: Props) {
   }));
 
   return (
-    <div className="glass rounded-2xl p-6 border border-white/20 dark:border-white/10">
-      <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">
-        Tópicos em Destaque
-      </h3>
+    <div className="border border-rule bg-paper p-5">
+      <header className="flex items-baseline justify-between mb-4 hairline-b pb-2">
+        <h3 className="font-mono text-[11px] tracking-[0.22em] uppercase text-ink">
+          topics · prominence
+        </h3>
+        <span className="font-mono text-[10px] tracking-[0.22em] uppercase text-ink-3">
+          {data.length} topics
+        </span>
+      </header>
       {loading ? (
-        <div className="h-96 flex items-center justify-center">
-          <div className="animate-pulse text-gray-400">Carregando...</div>
+        <div className="h-96 flex items-center justify-center font-mono text-[10px] tracking-[0.22em] uppercase text-ink-3">
+          — loading —
         </div>
       ) : data.length === 0 ? (
-        <div className="h-96 flex items-center justify-center">
-          <p className="text-gray-400">Sem tópicos no período</p>
+        <div className="h-96 flex items-center justify-center font-mono text-[10px] tracking-[0.22em] uppercase text-ink-3">
+          — no topics in window —
         </div>
       ) : (
-        <ResponsiveContainer width="100%" height={384}>
+        <ResponsiveContainer width="100%" height={420}>
           <Treemap
             data={treemapData}
             dataKey="size"
             nameKey="name"
-            stroke="rgba(255,255,255,0.5)"
+            stroke="var(--color-paper)"
             content={(props: { x?: number; y?: number; width?: number; height?: number; name?: string; sentiment?: number }) => {
               const { x = 0, y = 0, width = 0, height = 0, name = '', sentiment = 0 } = props;
-              const fill = colorForSentiment(sentiment);
+              const fill = shadeFor(sentiment);
+              const op = 0.32 + Math.min(0.55, Math.abs(sentiment) * 0.55);
               return (
                 <g style={{ cursor: onSelect ? 'pointer' : 'default' }} onClick={() => onSelect?.(name)}>
-                  <rect x={x} y={y} width={width} height={height} fill={fill} fillOpacity={0.7} stroke="rgba(255,255,255,0.4)" />
-                  {width > 60 && height > 24 ? (
-                    <text x={x + 6} y={y + 18} fill="#fff" fontSize={12} fontWeight={600}>
-                      {name}
-                    </text>
+                  <rect
+                    x={x}
+                    y={y}
+                    width={width}
+                    height={height}
+                    fill={fill}
+                    fillOpacity={op}
+                    stroke="var(--color-paper)"
+                    strokeWidth={1.5}
+                  />
+                  {width > 70 && height > 26 ? (
+                    <>
+                      <text
+                        x={x + 8}
+                        y={y + 18}
+                        fill="var(--color-ink)"
+                        fontSize={11}
+                        fontFamily="var(--font-mono)"
+                        fontWeight={500}
+                      >
+                        {name}
+                      </text>
+                      {height > 44 && (
+                        <text
+                          x={x + 8}
+                          y={y + 32}
+                          fill="var(--color-ink-3)"
+                          fontSize={9}
+                          fontFamily="var(--font-mono)"
+                        >
+                          {sentiment >= 0 ? '+' : ''}
+                          {sentiment.toFixed(2)}
+                        </text>
+                      )}
+                    </>
                   ) : null}
                 </g>
               );
             }}
           >
             <Tooltip
-              contentStyle={{
-                backgroundColor: 'rgba(30, 30, 30, 0.9)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                borderRadius: '8px',
-                color: '#fff',
-              }}
               formatter={(value: number, _name: string, payload: { payload: { name: string; sentiment: number } }) => {
-                return [`${value} mensagens · sent ${payload.payload.sentiment.toFixed(2)}`, payload.payload.name];
+                return [`${value} msg · ${payload.payload.sentiment.toFixed(2)}`, payload.payload.name];
               }}
             />
           </Treemap>
