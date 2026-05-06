@@ -3,16 +3,47 @@
 
 import Link from 'next/link';
 import { useTheme } from './theme-provider';
-import { Sun, Moon, Film } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Sun, Moon, Film, ChevronDown } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+
+const ANALYTICS_NAV: [string, string][] = [
+  ['/', 'Dashboard'],
+  ['/sentiment', 'Sentimento'],
+  ['/topics', 'Tópicos'],
+  ['/movies', 'Filmes'],
+  ['/predictions', 'Predições'],
+  ['/search', 'Busca'],
+];
+
+const ADMIN_NAV: [string, string][] = [
+  ['/health', 'Saúde & NLP'],
+  ['/moderation', 'Moderação'],
+  ['/cinemas', 'Cinemas'],
+  ['/users', 'Usuários'],
+  ['/audit', 'Audit log'],
+  ['/config', 'Configuração'],
+  ['/exports', 'Exports'],
+];
 
 export function Header() {
   const { theme, toggleTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const adminRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    function onClick(e: MouseEvent) {
+      if (adminRef.current && !adminRef.current.contains(e.target as Node)) {
+        setAdminOpen(false);
+      }
+    }
+    if (adminOpen) document.addEventListener('mousedown', onClick);
+    return () => document.removeEventListener('mousedown', onClick);
+  }, [adminOpen]);
 
   // Evita erro de hidratação
   if (!mounted) {
@@ -28,7 +59,7 @@ export function Header() {
                 CineAnalytics
               </span>
             </div>
-            <div className="w-10"></div> {/* Placeholder para o botão */}
+            <div className="w-10"></div>
           </div>
         </div>
       </header>
@@ -48,15 +79,8 @@ export function Header() {
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6">
-            {[
-              ['/', 'Dashboard'],
-              ['/sentiment', 'Sentimento'],
-              ['/topics', 'Tópicos'],
-              ['/movies', 'Filmes'],
-              ['/predictions', 'Predições'],
-              ['/search', 'Busca'],
-            ].map(([href, label]) => (
+          <nav className="hidden md:flex items-center gap-5">
+            {ANALYTICS_NAV.map(([href, label]) => (
               <Link
                 key={href}
                 href={href}
@@ -65,6 +89,33 @@ export function Header() {
                 {label}
               </Link>
             ))}
+
+            <span className="w-px h-5 bg-gray-300/60 dark:bg-gray-700/60" aria-hidden />
+
+            <div className="relative" ref={adminRef}>
+              <button
+                onClick={() => setAdminOpen((v) => !v)}
+                className="text-sm text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium inline-flex items-center gap-1"
+              >
+                Admin
+                <ChevronDown className={`w-4 h-4 transition-transform ${adminOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {adminOpen && (
+                <div className="absolute right-0 mt-2 w-56 glass rounded-xl border border-white/20 dark:border-white/10 shadow-xl py-2">
+                  {ADMIN_NAV.map(([href, label]) => (
+                    <Link
+                      key={href}
+                      href={href}
+                      onClick={() => setAdminOpen(false)}
+                      className="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-white/40 dark:hover:bg-white/5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                    >
+                      {label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           </nav>
 
           <button

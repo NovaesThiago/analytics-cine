@@ -3,9 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { analyticsAPI, CinemaRow } from '@/analytics-api';
-import { PageHeader } from '../_ui/PageHeader';
-import { Plate } from '../_ui/Plate';
-import { Status, Tag } from '../_ui/Status';
+import { Search, ArrowUpDown, ChevronRight } from 'lucide-react';
 
 type Sort = 'msgs' | 'users' | 'sent' | 'last';
 
@@ -36,249 +34,158 @@ export default function CinemasPage() {
     );
     out = out.slice().sort((a, b) => {
       switch (sort) {
-        case 'msgs':
-          return b.message_count - a.message_count;
-        case 'users':
-          return b.unique_users - a.unique_users;
-        case 'sent':
-          return b.avg_sentiment - a.avg_sentiment;
-        case 'last':
-          return new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime();
+        case 'msgs': return b.message_count - a.message_count;
+        case 'users': return b.unique_users - a.unique_users;
+        case 'sent': return b.avg_sentiment - a.avg_sentiment;
+        case 'last': return new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime();
       }
     });
     return out;
   }, [rows, q, sort, showInactive]);
 
-  const totals = useMemo(
-    () => ({
-      msgs: rows.reduce((s, r) => s + r.message_count, 0),
-      users: rows.reduce((s, r) => s + r.unique_users, 0),
-      active: rows.filter((r) => r.active).length,
-    }),
-    [rows],
-  );
-
   return (
-    <div>
-      <PageHeader
-        index="10 · cinemas"
-        title="Catálogo."
-        caption="Cinemas registrados · status, engajamento, sentimento. Clique numa linha para ver o perfil."
-        actions={
-          <div className="flex items-end gap-3">
-            <Tag>{rows.length} total</Tag>
-            <Tag accent={true}>{totals.active} active</Tag>
-          </div>
-        }
-      />
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-slate-950 dark:via-slate-900 dark:to-purple-950">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div>
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent mb-2">
+            Cinemas
+          </h1>
+          <p className="text-gray-600 dark:text-gray-400">
+            Catálogo de cinemas registrados — clique numa linha para ver o perfil completo.
+          </p>
+        </div>
 
-      {/* Filter row */}
-      <div className="mb-4 grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-x-8 gap-y-3 items-end border-y border-rule py-4">
-        <label className="flex flex-col">
-          <span className="font-mono text-[9.5px] tracking-[0.22em] uppercase text-ink-3 mb-1">
-            search
-          </span>
-          <input
-            type="search"
-            placeholder="name · city · chat_id"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </label>
+        {/* Filters */}
+        <div className="glass rounded-2xl p-4 border border-white/20 dark:border-white/10 flex flex-wrap items-end gap-4">
+          <label className="flex-1 min-w-[220px] flex flex-col text-sm">
+            <span className="text-gray-500 dark:text-gray-400 mb-1">Buscar</span>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                type="search"
+                placeholder="Nome, cidade ou chat_id"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                className="w-full pl-9 pr-4 py-2 rounded-lg bg-white/50 dark:bg-slate-800/50 border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </label>
 
-        <label className="flex flex-col">
-          <span className="font-mono text-[9.5px] tracking-[0.22em] uppercase text-ink-3 mb-1">
-            sort
-          </span>
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-            <option value="msgs">msg count ↓</option>
-            <option value="users">unique users ↓</option>
-            <option value="sent">sentiment ↓</option>
-            <option value="last">last message ↓</option>
-          </select>
-        </label>
+          <label className="flex flex-col text-sm">
+            <span className="text-gray-500 dark:text-gray-400 mb-1">Ordenar</span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as Sort)}
+              className="px-4 py-2 rounded-lg bg-white/50 dark:bg-slate-800/50 border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="msgs">Mensagens ↓</option>
+              <option value="users">Usuários únicos ↓</option>
+              <option value="sent">Sentimento ↓</option>
+              <option value="last">Última mensagem ↓</option>
+            </select>
+          </label>
 
-        <label className="flex items-center gap-2 pb-1.5">
-          <input
-            type="checkbox"
-            checked={showInactive}
-            onChange={(e) => setShowInactive(e.target.checked)}
-            className="appearance-none w-3 h-3 border border-ink-3 checked:bg-accent checked:border-accent"
-          />
-          <span className="font-mono text-[10px] tracking-[0.22em] uppercase text-ink-2">
-            show inactive
-          </span>
-        </label>
-      </div>
+          <label className="flex items-center gap-2 pb-2">
+            <input
+              type="checkbox"
+              checked={showInactive}
+              onChange={(e) => setShowInactive(e.target.checked)}
+              className="w-4 h-4 rounded accent-blue-500"
+            />
+            <span className="text-sm text-gray-700 dark:text-gray-300">Mostrar inativos</span>
+          </label>
+        </div>
 
-      <Plate variant="paper" title="registered" index="C·01" meta={`${filtered.length} rows`} bodyClassName="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr className="bg-paper-2/50">
-                <Th w="36">№</Th>
-                <Th>name · chat_id</Th>
-                <Th>city</Th>
-                <Th align="right">msg.count</Th>
-                <Th align="right">users</Th>
-                <Th align="right">sentiment</Th>
-                <Th align="right">last seen</Th>
-                <Th>status</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading && (
+        {/* Table */}
+        <div className="glass rounded-2xl p-6 border border-white/20 dark:border-white/10 overflow-x-auto">
+          {loading && <div className="text-gray-400 text-sm">Carregando…</div>}
+          {!loading && filtered.length === 0 && (
+            <div className="text-gray-400 text-center py-12">Nenhum cinema encontrado.</div>
+          )}
+          {!loading && filtered.length > 0 && (
+            <table className="w-full text-sm">
+              <thead className="text-left text-gray-500 dark:text-gray-400 border-b border-white/10">
                 <tr>
-                  <td colSpan={8} className="text-center py-12 font-mono text-[10px] tracking-[0.22em] uppercase text-ink-3">
-                    — loading —
-                  </td>
+                  <th className="py-2">Cinema</th>
+                  <th className="py-2">Cidade</th>
+                  <th className="py-2 text-right">Mensagens</th>
+                  <th className="py-2 text-right">Usuários</th>
+                  <th className="py-2 text-right">Sentimento</th>
+                  <th className="py-2 text-right">Última</th>
+                  <th className="py-2">Status</th>
+                  <th className="py-2"></th>
                 </tr>
-              )}
-              {!loading &&
-                filtered.map((r, i) => (
-                  <tr key={r.cinema_id} className="hairline-b hover:bg-paper-2/40 transition-colors group">
-                    <Td mono>{String(i + 1).padStart(2, '0')}</Td>
-                    <Td>
-                      <Link href={`/cinemas/${encodeURIComponent(r.cinema_id)}`} className="block group">
-                        <div className="text-[13px] tracking-tight text-ink group-hover:text-accent transition-colors">
-                          {r.name}
-                        </div>
-                        <div className="font-mono text-[10px] text-ink-3 tabular">{r.cinema_id}</div>
+              </thead>
+              <tbody>
+                {filtered.map((r) => (
+                  <tr
+                    key={r.cinema_id}
+                    className="border-b border-white/5 last:border-0 hover:bg-white/10 transition-colors"
+                  >
+                    <td className="py-3">
+                      <Link href={`/cinemas/${encodeURIComponent(r.cinema_id)}`} className="block">
+                        <div className="font-semibold text-gray-900 dark:text-white">{r.name}</div>
+                        <div className="text-xs text-gray-500 font-mono">{r.cinema_id}</div>
                       </Link>
-                    </Td>
-                    <Td>
-                      <span className="font-mono text-[11px] text-ink-2">{r.city ?? '—'}</span>
-                    </Td>
-                    <Td align="right" mono>
-                      {r.message_count.toLocaleString('pt-BR')}
-                    </Td>
-                    <Td align="right" mono>
-                      {r.unique_users.toLocaleString('pt-BR')}
-                    </Td>
-                    <Td align="right">
-                      <SentimentBar value={r.avg_sentiment} />
-                    </Td>
-                    <Td align="right" mono>
-                      {relTime(r.last_message_at)}
-                    </Td>
-                    <Td>
+                    </td>
+                    <td className="py-3 text-gray-700 dark:text-gray-300">{r.city ?? '—'}</td>
+                    <td className="py-3 text-right">{r.message_count.toLocaleString('pt-BR')}</td>
+                    <td className="py-3 text-right">{r.unique_users.toLocaleString('pt-BR')}</td>
+                    <td className="py-3 text-right">
+                      <SentimentChip value={r.avg_sentiment} />
+                    </td>
+                    <td className="py-3 text-right text-gray-500">{relTime(r.last_message_at)}</td>
+                    <td className="py-3">
                       {r.active ? (
-                        <Status kind="ok" label="active" />
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
+                          ativo
+                        </span>
                       ) : (
-                        <Status kind="idle" label="inactive" />
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-500/20 text-slate-700 dark:text-slate-300">
+                          inativo
+                        </span>
                       )}
-                    </Td>
+                    </td>
+                    <td className="py-3 text-right">
+                      <Link
+                        href={`/cinemas/${encodeURIComponent(r.cinema_id)}`}
+                        className="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center"
+                      >
+                        ver <ChevronRight className="w-4 h-4" />
+                      </Link>
+                    </td>
                   </tr>
                 ))}
-              {!loading && filtered.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="text-center py-12 font-mono text-[10px] tracking-[0.22em] uppercase text-ink-3">
-                    — no matches —
-                  </td>
-                </tr>
-              )}
-            </tbody>
-            {!loading && filtered.length > 0 && (
-              <tfoot>
-                <tr className="hairline-strong">
-                  <td colSpan={3} className="py-3 px-3 font-mono text-[10px] tracking-[0.22em] uppercase text-ink-3">
-                    Σ totals
-                  </td>
-                  <td className="py-3 px-3 text-right font-mono text-[11.5px] tabular text-ink">
-                    {filtered.reduce((s, r) => s + r.message_count, 0).toLocaleString('pt-BR')}
-                  </td>
-                  <td className="py-3 px-3 text-right font-mono text-[11.5px] tabular text-ink">
-                    {filtered.reduce((s, r) => s + r.unique_users, 0).toLocaleString('pt-BR')}
-                  </td>
-                  <td className="py-3 px-3 text-right font-mono text-[11.5px] tabular text-ink-3">
-                    avg{' '}
-                    {(
-                      filtered.reduce((s, r) => s + r.avg_sentiment, 0) /
-                      Math.max(1, filtered.length)
-                    ).toFixed(3)}
-                  </td>
-                  <td colSpan={2} />
-                </tr>
-              </tfoot>
-            )}
-          </table>
+              </tbody>
+            </table>
+          )}
         </div>
-      </Plate>
+      </div>
     </div>
   );
 }
 
-function Th({
-  children,
-  align = 'left',
-  w,
-}: {
-  children: React.ReactNode;
-  align?: 'left' | 'right';
-  w?: string;
-}) {
+function SentimentChip({ value }: { value: number }) {
+  const cls =
+    value > 0.2
+      ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+      : value < -0.2
+        ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
+        : 'bg-slate-500/20 text-slate-700 dark:text-slate-300';
   return (
-    <th
-      style={{ width: w }}
-      className={`font-mono text-[9.5px] tracking-[0.22em] uppercase text-ink-3 py-3 px-3 hairline-b ${
-        align === 'right' ? 'text-right' : 'text-left'
-      }`}
-    >
-      {children}
-    </th>
-  );
-}
-
-function Td({
-  children,
-  mono,
-  align = 'left',
-}: {
-  children: React.ReactNode;
-  mono?: boolean;
-  align?: 'left' | 'right';
-}) {
-  return (
-    <td
-      className={`py-3 px-3 align-top text-[12.5px] ${
-        align === 'right' ? 'text-right' : 'text-left'
-      } ${mono ? 'font-mono text-[11px] tabular text-ink-2' : ''}`}
-    >
-      {children}
-    </td>
-  );
-}
-
-function SentimentBar({ value }: { value: number }) {
-  const v = Math.max(-1, Math.min(1, value));
-  const isNeg = v < 0;
-  return (
-    <div className="inline-flex items-center gap-2 justify-end">
-      <span className="relative w-16 h-[3px] bg-rule">
-        <span className="absolute top-0 bottom-0 left-1/2 w-px bg-ink-3" />
-        <span
-          className="absolute top-0 bottom-0"
-          style={{
-            left: isNeg ? `${50 + v * 50}%` : '50%',
-            width: `${Math.abs(v) * 50}%`,
-            background: isNeg ? 'var(--color-alert)' : 'var(--color-ok)',
-          }}
-        />
-      </span>
-      <span className={`font-mono text-[10.5px] tabular ${isNeg ? 'text-alert' : 'text-ok'}`}>
-        {v >= 0 ? '+' : ''}
-        {v.toFixed(2)}
-      </span>
-    </div>
+    <span className={`text-xs px-2 py-0.5 rounded-full ${cls}`}>
+      {value >= 0 ? '+' : ''}
+      {value.toFixed(2)}
+    </span>
   );
 }
 
 function relTime(iso: string): string {
   const ms = Date.now() - new Date(iso).getTime();
   const m = Math.floor(ms / 60_000);
-  if (m < 1) return 'now';
-  if (m < 60) return `${m}m ago`;
+  if (m < 1) return 'agora';
+  if (m < 60) return `${m}m`;
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
+  if (h < 24) return `${h}h`;
+  return `${Math.floor(h / 24)}d`;
 }

@@ -2,17 +2,15 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { analyticsAPI, AuditEntry } from '@/analytics-api';
-import { PageHeader } from '../_ui/PageHeader';
-import { Plate } from '../_ui/Plate';
-import { Tag } from '../_ui/Status';
+import { Search, Download, History } from 'lucide-react';
 
-const ACTION_KIND: Record<string, 'config' | 'mod' | 'gov' | 'sys'> = {
-  'config.update':    'config',
-  'moderation.hide':  'mod',
-  'user.ban':         'gov',
-  'cinema.toggle':    'gov',
-  'predictions.run':  'sys',
-  'topic.merge':      'gov',
+const ACTION_TONE: Record<string, string> = {
+  'config.update':   'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300',
+  'moderation.hide': 'bg-amber-500/20  text-amber-700  dark:text-amber-300',
+  'user.ban':        'bg-rose-500/20   text-rose-700   dark:text-rose-300',
+  'cinema.toggle':   'bg-blue-500/20   text-blue-700   dark:text-blue-300',
+  'predictions.run': 'bg-purple-500/20 text-purple-700 dark:text-purple-300',
+  'topic.merge':     'bg-pink-500/20   text-pink-700   dark:text-pink-300',
 };
 
 export default function AuditPage() {
@@ -44,100 +42,103 @@ export default function AuditPage() {
   }, [rows, q, actorFilter]);
 
   return (
-    <div>
-      <PageHeader
-        index="12 · audit"
-        title="Audit log."
-        caption="Trilha imutável de ações administrativas. Use para rastrear quem mudou o quê e quando."
-        actions={<Tag>{rows.length} entries</Tag>}
-      />
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-slate-950 dark:via-slate-900 dark:to-purple-950">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div>
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent mb-2">
+            Audit log
+          </h1>
+          <p className="text-gray-600 dark:text-gray-400">
+            Trilha imutável de ações administrativas. Use para rastrear quem mudou o quê e quando.
+          </p>
+        </div>
 
-      <div className="mb-4 grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-x-8 gap-y-3 items-end border-y border-rule py-4">
-        <label className="flex flex-col">
-          <span className="font-mono text-[9.5px] tracking-[0.22em] uppercase text-ink-3 mb-1">
-            search
-          </span>
-          <input
-            type="search"
-            placeholder="action · scope · actor"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </label>
+        {/* Filters */}
+        <div className="glass rounded-2xl p-4 border border-white/20 dark:border-white/10 flex flex-wrap items-end gap-4">
+          <label className="flex-1 min-w-[220px] flex flex-col text-sm">
+            <span className="text-gray-500 dark:text-gray-400 mb-1">Buscar</span>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                type="search"
+                placeholder="Ação, escopo ou ator"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                className="w-full pl-9 pr-4 py-2 rounded-lg bg-white/50 dark:bg-slate-800/50 border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </label>
 
-        <label className="flex flex-col">
-          <span className="font-mono text-[9.5px] tracking-[0.22em] uppercase text-ink-3 mb-1">
-            actor
-          </span>
-          <select value={actorFilter} onChange={(e) => setActorFilter(e.target.value)}>
-            <option value="all">all</option>
-            {actors.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
-        </label>
+          <label className="flex flex-col text-sm">
+            <span className="text-gray-500 dark:text-gray-400 mb-1">Ator</span>
+            <select
+              value={actorFilter}
+              onChange={(e) => setActorFilter(e.target.value)}
+              className="px-4 py-2 rounded-lg bg-white/50 dark:bg-slate-800/50 border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">Todos</option>
+              {actors.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <button className="btn">export csv</button>
-      </div>
+          <button className="px-4 py-2 rounded-lg bg-white/50 dark:bg-slate-800/50 border border-gray-300 dark:border-gray-600 text-sm hover:bg-white/70 inline-flex items-center gap-2">
+            <Download className="w-4 h-4" /> Exportar CSV
+          </button>
+        </div>
 
-      <Plate variant="paper" title="ledger" index="A·01" meta={`${filtered.length} rows`} bodyClassName="p-0">
-        <ol className="divide-y divide-[var(--color-rule)]">
-          {loading && (
-            <li className="py-12 text-center font-mono text-[10px] tracking-[0.22em] uppercase text-ink-3">
-              — loading —
-            </li>
-          )}
+        {/* Ledger */}
+        <div className="glass rounded-2xl p-6 border border-white/20 dark:border-white/10">
+          {loading && <div className="text-gray-400 text-sm">Carregando…</div>}
           {!loading && filtered.length === 0 && (
-            <li className="py-12 text-center font-mono text-[10px] tracking-[0.22em] uppercase text-ink-3">
-              — no entries —
-            </li>
+            <div className="text-gray-400 text-center py-12">Sem entradas.</div>
           )}
-          {!loading &&
-            filtered.map((e, i) => {
-              const kind = ACTION_KIND[e.action] ?? 'sys';
-              const tone =
-                kind === 'mod' ? 'text-warn' : kind === 'gov' ? 'text-accent' : kind === 'config' ? 'text-ok' : 'text-ink-3';
-              return (
-                <li key={e.id} className="reveal" style={{ animationDelay: `${i * 25}ms` }}>
-                  <div className="grid grid-cols-[60px_140px_180px_1fr_140px] gap-4 px-5 py-3 items-baseline hover:bg-paper-2/40 transition-colors">
-                    <span className="font-mono text-[10.5px] tabular text-ink-3">
-                      #{String(rows.findIndex((r) => r.id === e.id) + 1).padStart(4, '0')}
+          <ol className="divide-y divide-white/10">
+            {filtered.map((e, i) => (
+              <li key={e.id} className="py-3">
+                <div className="flex items-start gap-3">
+                  <span className="text-xs font-mono text-gray-500 w-16 shrink-0 mt-0.5">
+                    #{String(rows.findIndex((r) => r.id === e.id) + 1).padStart(4, '0')}
+                  </span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400 font-mono w-36 shrink-0 mt-0.5">
+                    {new Date(e.ts).toLocaleString('pt-BR', { hour12: false })}
+                  </span>
+                  <span className="text-sm font-medium w-44 shrink-0 truncate">{e.actor}</span>
+                  <div className="flex-1 text-sm">
+                    <span
+                      className={`inline-block text-xs px-2 py-0.5 rounded-full mr-2 ${
+                        ACTION_TONE[e.action] ?? 'bg-slate-500/20 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      {e.action}
                     </span>
-                    <span className="font-mono text-[10.5px] tabular text-ink-2">
-                      {new Date(e.ts).toLocaleString('pt-BR', { hour12: false })}
-                    </span>
-                    <span className="font-mono text-[11px] text-ink truncate">
-                      {e.actor}
-                    </span>
-                    <span className="font-mono text-[11px] truncate">
-                      <span className={tone}>{e.action}</span>
-                      <span className="text-ink-3"> · </span>
-                      <span className="text-ink-2">{e.scope}</span>
-                      {(e.before || e.after) && (
-                        <span className="text-ink-3 ml-2">
-                          [{e.before ?? '—'} → <span className="text-ink">{e.after ?? '—'}</span>]
+                    <span className="text-gray-700 dark:text-gray-300">{e.scope}</span>
+                    {(e.before || e.after) && (
+                      <span className="text-gray-500 dark:text-gray-400 ml-2 text-xs">
+                        [{e.before ?? '—'} →{' '}
+                        <span className="text-gray-800 dark:text-gray-200 font-medium">
+                          {e.after ?? '—'}
                         </span>
-                      )}
-                    </span>
-                    <span className="font-mono text-[10px] tabular text-ink-3 text-right">
-                      {e.ip ?? '—'}
-                    </span>
+                        ]
+                      </span>
+                    )}
                   </div>
-                </li>
-              );
-            })}
-        </ol>
-      </Plate>
+                  <span className="text-xs text-gray-500 font-mono">{e.ip ?? '—'}</span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
 
-      <p className="mt-8 max-w-2xl text-[12.5px] leading-relaxed text-ink-3">
-        <span className="sigil text-ink text-[18px] mr-1">¶</span>
-        Entradas são imutáveis e replicadas para o bucket de retenção
-        (<span className="font-mono text-[11px]">acb-audit / sa-east-1</span>) com
-        retenção mínima de 5 anos. Alterações administrativas que afetam
-        coleta de dados são adicionalmente notificadas ao DPO.
-      </p>
+        <p className="text-sm text-gray-500 dark:text-gray-400 max-w-2xl">
+          <History className="inline w-4 h-4 mr-1" />
+          Entradas são imutáveis e replicadas para o bucket de retenção
+          (<code className="text-xs">acb-audit / sa-east-1</code>) por 5 anos.
+        </p>
+      </div>
     </div>
   );
 }

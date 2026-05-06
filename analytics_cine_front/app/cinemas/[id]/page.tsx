@@ -9,13 +9,8 @@ import {
   SentimentTrendPoint,
   TopicCount,
   MovieBuzz,
-  AnnotatedMessage,
 } from '@/analytics-api';
-import { PageHeader } from '../../_ui/PageHeader';
-import { Plate } from '../../_ui/Plate';
-import { StatPlate } from '../../_ui/StatPlate';
-import { Status, Tag } from '../../_ui/Status';
-import { Sparkline } from '../../_ui/Sparkline';
+import { ArrowLeft, BarChart3, Clapperboard, MessageSquare, Users } from 'lucide-react';
 import { HeatmapGrid } from '../../HeatmapGrid';
 import { SentimentTimeline } from '../../SentimentTimeline';
 
@@ -28,7 +23,6 @@ export default function CinemaProfile({ params }: { params: Promise<{ id: string
   const [sentiment, setSentiment] = useState<SentimentTrendPoint[]>([]);
   const [topics, setTopics] = useState<TopicCount[]>([]);
   const [movies, setMovies] = useState<MovieBuzz[]>([]);
-  const [recent, setRecent] = useState<AnnotatedMessage[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -40,15 +34,13 @@ export default function CinemaProfile({ params }: { params: Promise<{ id: string
       analyticsAPI.getSentimentTrend({ cinemaId: id }),
       analyticsAPI.getTopTopics({ cinemaId: id }, 10),
       analyticsAPI.getMovieBuzz({ cinemaId: id }, 8),
-      analyticsAPI.semanticSearch('', id, 8).catch(() => [] as AnnotatedMessage[]),
-    ]).then(([p, hm, st, tp, mv, msg]) => {
+    ]).then(([p, hm, st, tp, mv]) => {
       if (cancelled) return;
       setProfile(p);
       setHeatmap(hm);
       setSentiment(st);
       setTopics(tp);
       setMovies(mv);
-      setRecent(msg);
       setLoading(false);
     });
     return () => {
@@ -57,210 +49,205 @@ export default function CinemaProfile({ params }: { params: Promise<{ id: string
   }, [id]);
 
   return (
-    <div>
-      <div className="mb-2">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-slate-950 dark:via-slate-900 dark:to-purple-950">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <Link
           href="/cinemas"
-          className="font-mono text-[10px] tracking-[0.22em] uppercase text-ink-3 hover:text-accent transition-colors"
+          className="inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
         >
-          ← back to catalogue
+          <ArrowLeft className="w-4 h-4" /> Voltar ao catálogo
         </Link>
-      </div>
 
-      <PageHeader
-        index={`10·${id.slice(-4)} · profile`}
-        title={profile?.name ?? 'Cinema'}
-        caption={
-          <>
-            <span className="font-mono text-[11px] text-ink-3">[{id}]</span>
-            {profile?.city && <> · {profile.city}</>}
-            {profile && (
-              <>
-                {' '}
-                ·{' '}
-                {profile.active ? (
-                  <Status kind="ok" label="active" />
-                ) : (
-                  <Status kind="idle" label="inactive" />
-                )}
-              </>
-            )}
-          </>
-        }
-        actions={
-          <div className="flex gap-2">
-            <button className="btn">edit</button>
-            <button className="btn btn-accent">export</button>
-            {profile?.active ? (
-              <button className="btn">deactivate</button>
-            ) : (
-              <button className="btn">activate</button>
-            )}
-          </div>
-        }
-      />
-
-      {/* Stat plates */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 border-l border-t border-rule mb-10">
-        <Cell i={0}>
-          <StatPlate
-            label="messages"
-            index="P·01"
-            value={profile ? profile.message_count.toLocaleString('pt-BR') : '—'}
-            unit="msg"
-            sparkline={<Sparkline data={[60, 64, 70, 68, 72, 78, 81, 84]} height={28} />}
-          />
-        </Cell>
-        <Cell i={1}>
-          <StatPlate
-            label="unique users"
-            index="P·02"
-            value={profile ? profile.unique_users.toLocaleString('pt-BR') : '—'}
-            unit="users"
-            delta={{ value: '+3.1% / 30d', direction: 'up' }}
-          />
-        </Cell>
-        <Cell i={2}>
-          <StatPlate
-            label="sentiment · avg"
-            index="P·03"
-            value={profile ? (profile.avg_sentiment >= 0 ? '+' : '') + profile.avg_sentiment.toFixed(2) : '—'}
-            unit="idx"
-            delta={{
-              value: '−0.04 / 7d',
-              direction: 'down',
-            }}
-            sparkline={<Sparkline data={[0.4, 0.42, 0.41, 0.39, 0.36, 0.34, 0.32, 0.31].map((n) => n * 100)} height={28} color="var(--color-accent)" />}
-          />
-        </Cell>
-        <Cell i={3}>
-          <StatPlate
-            label="last msg"
-            index="P·04"
-            value={profile ? relTime(profile.last_message_at) : '—'}
-            unit="ago"
-            meta={profile ? new Date(profile.last_message_at).toLocaleString('pt-BR') : '—'}
-          />
-        </Cell>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-6 mb-6">
-        <Plate title="sentiment · 30d" index="P·05">
-          <SentimentTimeline data={sentiment} loading={loading} embedded height={280} />
-        </Plate>
-        <Plate title="top topics · here" index="P·06" meta={`${topics.length}`}>
-          <ul>
-            {topics.length === 0 && (
-              <li className="py-6 text-center font-mono text-[10px] tracking-[0.22em] uppercase text-ink-3">
-                — no topics —
-              </li>
-            )}
-            {topics.map((t, i) => {
-              const max = topics[0]?.count ?? 1;
-              const pct = (t.count / max) * 100;
-              return (
-                <li key={t.topic} className="py-2 hairline-b">
-                  <div className="grid grid-cols-[18px_1fr_60px] gap-3 items-baseline">
-                    <span className="font-mono text-[10px] tabular text-ink-3">
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex items-baseline justify-between gap-2 mb-1">
-                        <span className="text-[12.5px] tracking-tight truncate">{t.topic}</span>
-                        <span className="font-mono text-[10px] tabular text-ink-3">
-                          {t.count}
-                        </span>
-                      </div>
-                      <div className="relative h-[2px] bg-rule">
-                        <div
-                          className="absolute inset-y-0 left-0 bg-ink"
-                          style={{ width: `${pct}%`, backgroundColor: i === 0 ? 'var(--color-accent)' : 'var(--color-ink)' }}
-                        />
-                      </div>
-                    </div>
-                    <span
-                      className={`font-mono text-[10px] tabular text-right ${
-                        t.avg_sentiment < 0 ? 'text-alert' : 'text-ok'
-                      }`}
-                    >
-                      {t.avg_sentiment >= 0 ? '+' : ''}
-                      {t.avg_sentiment.toFixed(2)}
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </Plate>
-      </div>
-
-      <div className="mb-6">
-        <Plate title="diurnal pattern · here" index="P·07" meta="7×24">
-          <HeatmapGrid data={heatmap} loading={loading} embedded />
-        </Plate>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-6">
-        <Plate title="movies · buzz here" index="P·08" meta={`${movies.length}`}>
-          <ul>
-            {movies.length === 0 && (
-              <li className="py-6 text-center font-mono text-[10px] tracking-[0.22em] uppercase text-ink-3">
-                — no buzz —
-              </li>
-            )}
-            {movies.map((m, i) => (
-              <li key={m.movie_id} className="grid grid-cols-[18px_1fr_60px_60px] gap-3 py-2 items-baseline hairline-b">
-                <span className="font-mono text-[10px] tabular text-ink-3">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <span className="text-[12.5px] tracking-tight truncate">{m.title}</span>
-                <span className="font-mono text-[10px] tabular text-ink-2 text-right">
-                  {m.mention_count}
-                </span>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent mb-2">
+              {profile?.name ?? 'Cinema'}
+            </h1>
+            <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600 dark:text-gray-400">
+              <span className="font-mono">{id}</span>
+              {profile?.city && <span>· {profile.city}</span>}
+              {profile && (
                 <span
-                  className={`font-mono text-[10px] tabular text-right ${
-                    m.avg_sentiment < 0 ? 'text-alert' : 'text-ok'
+                  className={`text-xs px-2 py-0.5 rounded-full ${
+                    profile.active
+                      ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-slate-500/20 text-slate-700 dark:text-slate-300'
                   }`}
                 >
-                  {m.avg_sentiment >= 0 ? '+' : ''}
-                  {m.avg_sentiment.toFixed(2)}
+                  {profile.active ? 'ativo' : 'inativo'}
                 </span>
-              </li>
-            ))}
-          </ul>
-        </Plate>
+              )}
+            </div>
+          </div>
 
-        <Plate title="recent · sample" index="P·09" meta={`${recent.length}`}>
-          <ul>
-            {recent.length === 0 && (
-              <li className="py-6 text-center font-mono text-[10px] tracking-[0.22em] uppercase text-ink-3">
-                — no recent messages —
-              </li>
+          <div className="flex flex-wrap gap-2">
+            <button className="px-4 py-2 rounded-lg bg-white/50 dark:bg-slate-800/50 border border-gray-300 dark:border-gray-600 text-sm hover:bg-white/70">
+              Editar
+            </button>
+            <button className="px-4 py-2 rounded-lg bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white text-sm font-medium shadow-md">
+              Exportar
+            </button>
+            <button className="px-4 py-2 rounded-lg bg-white/50 dark:bg-slate-800/50 border border-gray-300 dark:border-gray-600 text-sm hover:bg-white/70">
+              {profile?.active ? 'Desativar' : 'Ativar'}
+            </button>
+          </div>
+        </div>
+
+        {/* Stat cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <StatCard
+            title="Mensagens"
+            value={profile ? profile.message_count.toLocaleString('pt-BR') : '—'}
+            icon={MessageSquare}
+            gradient="from-blue-500 to-blue-600"
+          />
+          <StatCard
+            title="Usuários únicos"
+            value={profile ? profile.unique_users.toLocaleString('pt-BR') : '—'}
+            icon={Users}
+            gradient="from-purple-500 to-purple-600"
+          />
+          <StatCard
+            title="Sentimento médio"
+            value={
+              profile
+                ? `${profile.avg_sentiment >= 0 ? '+' : ''}${profile.avg_sentiment.toFixed(2)}`
+                : '—'
+            }
+            icon={BarChart3}
+            gradient={
+              profile && profile.avg_sentiment < 0
+                ? 'from-rose-500 to-rose-600'
+                : 'from-emerald-500 to-emerald-600'
+            }
+          />
+          <StatCard
+            title="Última mensagem"
+            value={profile ? relTime(profile.last_message_at) : '—'}
+            icon={Clapperboard}
+            gradient="from-pink-500 to-pink-600"
+          />
+        </div>
+
+        {/* Sentiment + topics */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            <SentimentTimeline data={sentiment} loading={loading} />
+          </div>
+
+          <div className="glass rounded-2xl p-6 border border-white/20 dark:border-white/10">
+            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">
+              Tópicos neste cinema
+            </h3>
+            {topics.length === 0 && (
+              <p className="text-gray-400 text-sm">Sem tópicos no período.</p>
             )}
-            {recent.slice(0, 6).map((m, i) => (
-              <li key={m.id} className="py-2.5 hairline-b">
-                <div className="flex items-baseline justify-between gap-3 mb-1">
-                  <span className="font-mono text-[9.5px] tracking-[0.22em] uppercase text-ink-3">
-                    #{String(i + 1).padStart(2, '0')} · {m.intent ?? 'intent.?'}
-                  </span>
-                  <span className="font-mono text-[10px] tabular text-ink-3">
-                    {new Date(m.timestamp).toLocaleString('pt-BR')}
-                  </span>
-                </div>
-                <p className="text-[13px] leading-snug text-ink-2 line-clamp-2">{m.text}</p>
-              </li>
-            ))}
-          </ul>
-        </Plate>
+            <ul className="space-y-2">
+              {topics.map((t, i) => {
+                const max = topics[0]?.count ?? 1;
+                const pct = (t.count / max) * 100;
+                return (
+                  <li key={t.topic} className="text-sm">
+                    <div className="flex justify-between mb-1">
+                      <span>
+                        <span className="text-gray-400 mr-2">{String(i + 1).padStart(2, '0')}</span>
+                        {t.topic}
+                      </span>
+                      <span
+                        className={
+                          t.avg_sentiment < 0 ? 'text-rose-500' : 'text-emerald-500'
+                        }
+                      >
+                        {t.avg_sentiment >= 0 ? '+' : ''}
+                        {t.avg_sentiment.toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-gray-200/50 dark:bg-slate-800/50 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+
+        {/* Heatmap */}
+        <HeatmapGrid data={heatmap} loading={loading} />
+
+        {/* Movies */}
+        <div className="glass rounded-2xl p-6 border border-white/20 dark:border-white/10">
+          <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">
+            Filmes mais comentados
+          </h3>
+          {movies.length === 0 ? (
+            <p className="text-gray-400 text-sm">Sem buzz neste cinema.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="text-left text-gray-500 dark:text-gray-400 border-b border-white/10">
+                <tr>
+                  <th className="py-2">Filme</th>
+                  <th className="py-2 text-right">Menções</th>
+                  <th className="py-2 text-right">Sentimento</th>
+                </tr>
+              </thead>
+              <tbody>
+                {movies.map((m) => (
+                  <tr key={m.movie_id} className="border-b border-white/5 last:border-0">
+                    <td className="py-2 font-medium">{m.title}</td>
+                    <td className="py-2 text-right">{m.mention_count}</td>
+                    <td className="py-2 text-right">
+                      <span
+                        className={`text-xs px-2 py-0.5 rounded-full ${
+                          m.avg_sentiment > 0.2
+                            ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                            : m.avg_sentiment < -0.2
+                              ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                              : 'bg-slate-500/20 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        {m.avg_sentiment >= 0 ? '+' : ''}
+                        {m.avg_sentiment.toFixed(2)}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-function Cell({ i, children }: { i: number; children: React.ReactNode }) {
+function StatCard({
+  title,
+  value,
+  icon: Icon,
+  gradient,
+}: {
+  title: string;
+  value: string;
+  icon: React.ComponentType<{ className?: string }>;
+  gradient: string;
+}) {
   return (
-    <div className="border-r border-b border-rule reveal" style={{ animationDelay: `${i * 50}ms` }}>
-      {children}
+    <div className="glass rounded-2xl p-6 border border-white/20 dark:border-white/10 hover:shadow-lg transition-all group">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-gray-600 dark:text-gray-400 text-sm font-medium mb-2">{title}</p>
+          <p className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
+            {value}
+          </p>
+        </div>
+        <div className={`p-3 rounded-xl bg-gradient-to-br ${gradient} shadow-lg group-hover:shadow-xl transition-all`}>
+          <Icon className="w-6 h-6 text-white" />
+        </div>
+      </div>
     </div>
   );
 }
@@ -268,7 +255,7 @@ function Cell({ i, children }: { i: number; children: React.ReactNode }) {
 function relTime(iso: string): string {
   const ms = Date.now() - new Date(iso).getTime();
   const m = Math.floor(ms / 60_000);
-  if (m < 1) return 'now';
+  if (m < 1) return 'agora';
   if (m < 60) return `${m}m`;
   const h = Math.floor(m / 60);
   if (h < 24) return `${h}h`;

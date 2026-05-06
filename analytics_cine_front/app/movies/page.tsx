@@ -5,7 +5,6 @@ import { analyticsAPI, type MovieBuzz } from '@/analytics-api';
 import { useFilters } from '../FiltersContext';
 import { FiltersBar } from '../FiltersBar';
 import { MovieBuzzTable } from '../MovieBuzzTable';
-import { PageHeader } from '../_ui/PageHeader';
 
 export default function MoviesPage() {
   const { startDate, endDate, cinemaId } = useFilters();
@@ -18,6 +17,7 @@ export default function MoviesPage() {
     analyticsAPI
       .getMovieBuzz({ startDate, endDate, cinemaId }, 50)
       .then((d) => !cancelled && setData(d))
+      .catch(() => !cancelled && setData([]))
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
@@ -25,15 +25,9 @@ export default function MoviesPage() {
   }, [startDate, endDate, cinemaId]);
 
   return (
-    <div>
-      <PageHeader
-        index="04 · movies"
-        title="Buzz por filme."
-        caption="Menções a filmes detectadas, com sentimento médio e cobertura entre cinemas."
-      />
-      <div className="mb-6">
-        <FiltersBar />
-      </div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <h1 className="text-2xl font-bold">Filmes em Buzz</h1>
+      <FiltersBar />
       <MovieBuzzTable data={data} loading={loading} />
     </div>
   );

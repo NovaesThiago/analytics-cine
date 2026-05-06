@@ -1,17 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import {
-  analyticsAPI,
-  BotHealth,
-  PipelineStage,
-  LogEntry,
-} from '@/analytics-api';
-import { PageHeader } from '../_ui/PageHeader';
-import { Plate } from '../_ui/Plate';
-import { Status, Tag } from '../_ui/Status';
-import { StatPlate } from '../_ui/StatPlate';
-import { Sparkline } from '../_ui/Sparkline';
+import { analyticsAPI, BotHealth, PipelineStage, LogEntry } from '@/analytics-api';
+import { Activity, AlertTriangle, CheckCircle2, Cpu, Database, GitBranch, RefreshCw, Server, XCircle, Zap } from 'lucide-react';
 
 const STAGE_LABELS: Record<PipelineStage['stage'], string> = {
   ingest: 'Ingest · raw',
@@ -28,7 +19,6 @@ export default function HealthPage() {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
-  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -44,10 +34,8 @@ export default function HealthPage() {
       setLogs(l);
       setLoading(false);
     });
-    const id = setInterval(() => setTick((t) => t + 1), 5_000);
     return () => {
       cancelled = true;
-      clearInterval(id);
     };
   }, []);
 
@@ -63,222 +51,219 @@ export default function HealthPage() {
     : 0;
 
   return (
-    <div>
-      <PageHeader
-        index="07 · health"
-        title={status === 'ok' ? 'Nominal.' : status === 'degraded' ? 'Degraded.' : 'Down.'}
-        caption="Sondagem ao vivo do bot, do worker e do pipeline de NLP. Heartbeats em janelas de 5s."
-        actions={
-          <div className="flex items-center gap-3">
-            <Tag>tick · {tick}</Tag>
-            <button onClick={runPredictions} disabled={running} className="btn">
-              {running ? 'running…' : 'run predictions'}
-            </button>
-          </div>
-        }
-      />
-
-      {/* Live banner */}
-      <div className="mb-8 flex flex-wrap items-baseline gap-x-10 gap-y-3 border border-rule px-6 py-4 bg-paper-2/40">
-        <Status
-          kind={status === 'ok' ? 'ok' : status === 'degraded' ? 'warn' : 'alert'}
-          label={`bot · ${status}`}
-          blink
-        />
-        <Field k="heartbeat" v={`${heartbeatAge}s ago`} />
-        <Field k="uptime" v={health ? formatUptime(health.uptime_seconds) : '—'} />
-        <Field k="model" v={health?.model_version ?? '—'} />
-        <Field k="build" v={health?.build_sha ?? '—'} />
-        <Field k="errors · 24h" v={health ? String(health.errors_24h) : '—'} />
-      </div>
-
-      {/* Stat plates */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 border-l border-t border-rule">
-        <Cell index={0}>
-          <StatPlate
-            label="worker · latency"
-            index="H·01"
-            value={health ? health.worker_latency_ms.toString() : '—'}
-            unit="ms"
-            delta={{ value: '+8 / 10m', direction: 'flat' }}
-            sparkline={<Sparkline data={[120, 132, 128, 144, 138, 142, 130, 142]} height={28} />}
-          />
-        </Cell>
-        <Cell index={1}>
-          <StatPlate
-            label="queue · depth"
-            index="H·02"
-            value={health ? `${health.queue_depth}` : '—'}
-            unit={`/ ${health?.queue_capacity ?? '—'}`}
-            meta="capacity 1024"
-          />
-        </Cell>
-        <Cell index={2}>
-          <StatPlate
-            label="annotations · 30d"
-            index="H·03"
-            value="98.8"
-            unit="%"
-            delta={{ value: '+0.4 / 7d', direction: 'up' }}
-            sparkline={<Sparkline data={[97, 97.2, 97.8, 98.1, 98.4, 98.7, 98.8, 98.8]} height={28} color="var(--color-accent)" />}
-          />
-        </Cell>
-        <Cell index={3}>
-          <StatPlate
-            label="errors · last 24h"
-            index="H·04"
-            value={health ? health.errors_24h.toString() : '—'}
-            unit="evt"
-            delta={{ value: '−2 / 24h', direction: 'up' }}
-            sparkline={<Sparkline data={[12, 10, 14, 9, 8, 11, 7, 7]} height={28} color="var(--color-warn)" />}
-          />
-        </Cell>
-      </div>
-
-      {/* Pipeline */}
-      <div className="mt-10">
-        <Plate
-          title="nlp pipeline · annotation completeness"
-          index="H·05"
-          meta={loading ? 'loading…' : `${pipeline.length} stages`}
-          action={<Tag accent>worker</Tag>}
-        >
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-slate-950 dark:via-slate-900 dark:to-purple-950">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        {/* Header */}
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="grid grid-cols-[1fr_60px_1fr_60px_60px] gap-x-4 pb-2 hairline-b">
-              <span className="font-mono text-[9.5px] tracking-[0.22em] uppercase text-ink-3">stage</span>
-              <span className="font-mono text-[9.5px] tracking-[0.22em] uppercase text-ink-3 text-right">done</span>
-              <span className="font-mono text-[9.5px] tracking-[0.22em] uppercase text-ink-3">progress</span>
-              <span className="font-mono text-[9.5px] tracking-[0.22em] uppercase text-ink-3 text-right">err</span>
-              <span className="font-mono text-[9.5px] tracking-[0.22em] uppercase text-ink-3 text-right">lat</span>
-            </div>
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent mb-2">
+              Saúde & Pipeline NLP
+            </h1>
+            <p className="text-gray-600 dark:text-gray-400">
+              Sondagem ao vivo do bot, do worker e do pipeline de NLP.
+            </p>
+          </div>
+          <button
+            onClick={runPredictions}
+            disabled={running}
+            className="px-6 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg font-medium transition-all shadow-lg hover:shadow-xl flex items-center gap-2 disabled:opacity-50"
+          >
+            <RefreshCw className={`w-4 h-4 ${running ? 'animate-spin' : ''}`} />
+            {running ? 'Rodando…' : 'Rodar predições'}
+          </button>
+        </div>
 
-            {pipeline.map((p, i) => {
-              const pct = p.total > 0 ? (p.done / p.total) * 100 : 0;
-              const errRate = p.total > 0 ? (p.errors / p.total) * 100 : 0;
-              const lagging = pct < 95;
-              return (
-                <div
-                  key={p.stage}
-                  className="grid grid-cols-[1fr_60px_1fr_60px_60px] gap-x-4 items-center py-3 hairline-b reveal"
-                  style={{ animationDelay: `${i * 40}ms` }}
-                >
-                  <div className="flex items-baseline gap-3 min-w-0">
-                    <span className="font-mono text-[10px] tabular text-ink-3">
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <span className="text-[12.5px] tracking-tight">
-                      {STAGE_LABELS[p.stage]}
-                    </span>
-                  </div>
-                  <span className="font-mono text-[11px] tabular text-ink-2 text-right">
-                    {pct.toFixed(1)}%
-                  </span>
-                  <div>
-                    <div className="relative h-[3px] bg-rule">
+        {/* Status banner */}
+        <div className="glass rounded-2xl p-6 border border-white/20 dark:border-white/10 flex flex-wrap items-center gap-x-8 gap-y-3">
+          <StatusPill status={status} />
+          <Field icon={<Activity className="w-4 h-4" />} k="Heartbeat" v={`${heartbeatAge}s atrás`} />
+          <Field icon={<Server className="w-4 h-4" />} k="Uptime" v={health ? formatUptime(health.uptime_seconds) : '—'} />
+          <Field icon={<Cpu className="w-4 h-4" />} k="Modelo" v={health?.model_version ?? '—'} />
+          <Field icon={<GitBranch className="w-4 h-4" />} k="Build" v={health?.build_sha ?? '—'} />
+          <Field icon={<AlertTriangle className="w-4 h-4" />} k="Erros 24h" v={health ? String(health.errors_24h) : '—'} />
+        </div>
+
+        {/* Stat cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <StatCard
+            title="Latência do worker"
+            value={health ? `${health.worker_latency_ms} ms` : '—'}
+            icon={Zap}
+            gradient="from-blue-500 to-blue-600"
+          />
+          <StatCard
+            title="Profundidade da fila"
+            value={health ? `${health.queue_depth} / ${health.queue_capacity}` : '—'}
+            icon={Database}
+            gradient="from-purple-500 to-purple-600"
+          />
+          <StatCard
+            title="Anotações 30d"
+            value="98.8 %"
+            icon={CheckCircle2}
+            gradient="from-emerald-500 to-emerald-600"
+          />
+          <StatCard
+            title="Erros últimas 24h"
+            value={health ? String(health.errors_24h) : '—'}
+            icon={AlertTriangle}
+            gradient="from-amber-500 to-amber-600"
+          />
+        </div>
+
+        {/* Pipeline */}
+        <div className="glass rounded-2xl p-6 border border-white/20 dark:border-white/10">
+          <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">
+            Pipeline de NLP — completude por etapa
+          </h3>
+          <div className="space-y-4">
+            {loading && <div className="text-gray-400 text-sm">Carregando…</div>}
+            {!loading &&
+              pipeline.map((p, i) => {
+                const pct = p.total > 0 ? (p.done / p.total) * 100 : 0;
+                const errRate = p.total > 0 ? (p.errors / p.total) * 100 : 0;
+                const lagging = pct < 95;
+                return (
+                  <div key={p.stage} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-medium">
+                        <span className="text-gray-400 mr-2">{String(i + 1).padStart(2, '0')}</span>
+                        {STAGE_LABELS[p.stage]}
+                      </span>
+                      <span className="text-gray-500 dark:text-gray-400">
+                        {pct.toFixed(1)}% · {p.errors} err · {p.avg_latency_ms}ms
+                      </span>
+                    </div>
+                    <div className="relative h-2 bg-gray-200/50 dark:bg-slate-800/50 rounded-full overflow-hidden">
                       <div
-                        className="absolute inset-y-0 left-0"
-                        style={{
-                          width: `${pct}%`,
-                          backgroundColor: lagging ? 'var(--color-warn)' : 'var(--color-ink)',
-                        }}
+                        className={`absolute inset-y-0 left-0 rounded-full ${
+                          lagging
+                            ? 'bg-gradient-to-r from-amber-500 to-orange-500'
+                            : 'bg-gradient-to-r from-blue-500 to-purple-500'
+                        }`}
+                        style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <div className="mt-1 font-mono text-[9.5px] tabular text-ink-3">
+                    <div className="text-xs text-gray-500 dark:text-gray-400">
                       {p.done.toLocaleString('pt-BR')} / {p.total.toLocaleString('pt-BR')}
+                      {errRate > 0.01 && <span className="text-rose-500 ml-2">err {errRate.toFixed(2)}%</span>}
                     </div>
                   </div>
-                  <span className={`font-mono text-[10.5px] tabular text-right ${errRate > 0.01 ? 'text-alert' : 'text-ink-3'}`}>
-                    {p.errors}
-                  </span>
-                  <span className="font-mono text-[10.5px] tabular text-ink-2 text-right">
-                    {p.avg_latency_ms} ms
-                  </span>
-                </div>
-              );
-            })}
+                );
+              })}
           </div>
-        </Plate>
-      </div>
+        </div>
 
-      {/* Logs */}
-      <div className="mt-6 grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-6">
-        <Plate title="event log · recent" index="H·06" meta={`${logs.length} entries`}>
-          <ul className="font-mono text-[11.5px] leading-relaxed">
-            {logs.map((l, i) => (
-              <li
-                key={l.id}
-                className="grid grid-cols-[68px_60px_1fr] gap-3 py-1.5 hairline-b items-baseline reveal"
-                style={{ animationDelay: `${i * 25}ms` }}
-              >
-                <span className="text-ink-3 tabular">{formatHm(l.ts)}</span>
-                <span
-                  className={`uppercase tracking-[0.18em] text-[9.5px] ${
-                    l.level === 'error' ? 'text-alert' : l.level === 'warn' ? 'text-warn' : 'text-ink-3'
-                  }`}
-                >
-                  {l.level}
-                </span>
-                <span>
-                  <span className="text-ink-3">{l.source}</span>
-                  <span className="text-ink-3"> · </span>
-                  <span className="text-ink-2">{l.message}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Plate>
-
-        <Plate title="diagnostics" index="H·07">
-          <dl className="grid grid-cols-[120px_1fr] gap-y-2 font-mono text-[11px]">
-            <DT k="region" v="sa-east-1" />
-            <DT k="db" v="postgres 15.4 · pg-rio-01" />
-            <DT k="vector" v="pgvector 0.7.0 · 1024-d" />
-            <DT k="embedding" v="voyage-3-lite" />
-            <DT k="schedule" v="cron · 0 3 * * *" />
-            <DT k="last predict" v="2026-05-06 03:00:14" />
-            <DT k="model drift" v="0.041 / 0.05" alert={false} />
-            <DT k="cpu" v="22%" />
-            <DT k="rss" v="512 mb" />
-          </dl>
-
-          <div className="mt-5 hairline pt-4 flex items-baseline gap-3">
-            <span className="dot dot-ok blip" />
-            <span className="font-mono text-[10px] tracking-[0.22em] uppercase text-ink-2">
-              all green
-            </span>
-            <span className="ml-auto font-mono text-[10px] tabular text-ink-3">
-              checked just now
-            </span>
+        {/* Logs + diagnostics */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 glass rounded-2xl p-6 border border-white/20 dark:border-white/10">
+            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">
+              Eventos recentes
+            </h3>
+            <ul className="divide-y divide-white/10 max-h-[480px] overflow-y-auto">
+              {logs.map((l) => (
+                <li key={l.id} className="py-2 text-sm flex items-start gap-3">
+                  <LogIcon level={l.level} />
+                  <span className="text-xs text-gray-500 font-mono w-20 shrink-0 mt-0.5">
+                    {new Date(l.ts).toLocaleTimeString('pt-BR', { hour12: false })}
+                  </span>
+                  <div className="flex-1">
+                    <span className="text-gray-500 dark:text-gray-400">{l.source}</span>{' '}
+                    <span className="text-gray-800 dark:text-gray-200">{l.message}</span>
+                  </div>
+                </li>
+              ))}
+              {!loading && logs.length === 0 && <li className="py-4 text-gray-400 text-sm">Sem logs.</li>}
+            </ul>
           </div>
-        </Plate>
+
+          <div className="glass rounded-2xl p-6 border border-white/20 dark:border-white/10">
+            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">
+              Diagnóstico
+            </h3>
+            <dl className="text-sm space-y-2">
+              <Diag k="Região" v="sa-east-1" />
+              <Diag k="DB" v="postgres 15.4 · pg-rio-01" />
+              <Diag k="Vetor" v="pgvector 0.7.0 · 1024-d" />
+              <Diag k="Embedding" v="voyage-3-lite" />
+              <Diag k="Cron" v="0 3 * * *" />
+              <Diag k="Última pred." v="2026-05-06 03:00:14" />
+              <Diag k="Drift modelo" v="0.041 / 0.05" />
+              <Diag k="CPU" v="22 %" />
+              <Diag k="Memória" v="512 MB" />
+            </dl>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-function Cell({ index, children }: { index: number; children: React.ReactNode }) {
+function StatusPill({ status }: { status: 'ok' | 'degraded' | 'down' }) {
+  const map = {
+    ok: { label: 'Bot online', color: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300', dot: 'bg-emerald-500' },
+    degraded: { label: 'Degradado', color: 'bg-amber-500/20 text-amber-700 dark:text-amber-300', dot: 'bg-amber-500' },
+    down: { label: 'Fora do ar', color: 'bg-rose-500/20 text-rose-700 dark:text-rose-300', dot: 'bg-rose-500' },
+  } as const;
+  const it = map[status];
   return (
-    <div className="border-r border-b border-rule reveal" style={{ animationDelay: `${index * 60}ms` }}>
-      {children}
+    <span className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium ${it.color}`}>
+      <span className={`w-2 h-2 rounded-full ${it.dot} animate-pulse`} />
+      {it.label}
+    </span>
+  );
+}
+
+function Field({ icon, k, v }: { icon: React.ReactNode; k: string; v: string }) {
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <span className="text-gray-400">{icon}</span>
+      <span className="text-gray-500 dark:text-gray-400">{k}:</span>
+      <span className="text-gray-900 dark:text-white font-medium">{v}</span>
     </div>
   );
 }
 
-function Field({ k, v }: { k: string; v: string }) {
+function StatCard({
+  title,
+  value,
+  icon: Icon,
+  gradient,
+}: {
+  title: string;
+  value: string;
+  icon: React.ComponentType<{ className?: string }>;
+  gradient: string;
+}) {
   return (
-    <div className="flex flex-col">
-      <span className="font-mono text-[9.5px] tracking-[0.22em] uppercase text-ink-3">{k}</span>
-      <span className="font-mono text-[12px] tabular text-ink mt-0.5">{v}</span>
+    <div className="glass rounded-2xl p-6 border border-white/20 dark:border-white/10 hover:shadow-lg transition-all group">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-gray-600 dark:text-gray-400 text-sm font-medium mb-2">{title}</p>
+          <p className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
+            {value}
+          </p>
+        </div>
+        <div className={`p-3 rounded-xl bg-gradient-to-br ${gradient} shadow-lg group-hover:shadow-xl transition-all`}>
+          <Icon className="w-6 h-6 text-white" />
+        </div>
+      </div>
     </div>
   );
 }
 
-function DT({ k, v, alert }: { k: string; v: string; alert?: boolean }) {
+function LogIcon({ level }: { level: LogEntry['level'] }) {
+  if (level === 'error') return <XCircle className="w-4 h-4 text-rose-500 mt-0.5" />;
+  if (level === 'warn') return <AlertTriangle className="w-4 h-4 text-amber-500 mt-0.5" />;
+  return <Activity className="w-4 h-4 text-gray-400 mt-0.5" />;
+}
+
+function Diag({ k, v }: { k: string; v: string }) {
   return (
-    <>
-      <dt className="text-ink-3">{k}</dt>
-      <dd className={`tabular ${alert ? 'text-alert' : 'text-ink-2'}`}>{v}</dd>
-    </>
+    <div className="flex justify-between items-baseline gap-3">
+      <dt className="text-gray-500 dark:text-gray-400">{k}</dt>
+      <dd className="font-medium text-right">{v}</dd>
+    </div>
   );
 }
 
@@ -287,9 +272,4 @@ function formatUptime(s: number): string {
   const h = Math.floor((s % 86400) / 3600);
   const m = Math.floor((s % 3600) / 60);
   return `${d}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m`;
-}
-
-function formatHm(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleTimeString('pt-BR', { hour12: false, timeZone: 'America/Sao_Paulo' });
 }
