@@ -16,6 +16,21 @@ function colorForSentiment(score: number): string {
   return '#6366f1';
 }
 
+const CustomContent = (props: any) => {
+  const { x = 0, y = 0, width = 0, height = 0, name = '', sentiment = 0, onSelect } = props;
+  const fill = colorForSentiment(sentiment);
+  return (
+    <g style={{ cursor: onSelect ? 'pointer' : 'default' }} onClick={() => onSelect?.(name)}>
+      <rect x={x} y={y} width={width} height={height} fill={fill} fillOpacity={0.7} stroke="rgba(255,255,255,0.4)" />
+      {width > 60 && height > 24 ? (
+        <text x={x + 6} y={y + 18} fill="#fff" fontSize={12} fontWeight={600}>
+          {name}
+        </text>
+      ) : null}
+    </g>
+  );
+};
+
 export function TopicsTreemap({ data, loading, onSelect }: Props) {
   const treemapData = data.map((t) => ({
     name: t.topic,
@@ -43,20 +58,7 @@ export function TopicsTreemap({ data, loading, onSelect }: Props) {
             dataKey="size"
             nameKey="name"
             stroke="rgba(255,255,255,0.5)"
-            content={(props: { x?: number; y?: number; width?: number; height?: number; name?: string; sentiment?: number }) => {
-              const { x = 0, y = 0, width = 0, height = 0, name = '', sentiment = 0 } = props;
-              const fill = colorForSentiment(sentiment);
-              return (
-                <g style={{ cursor: onSelect ? 'pointer' : 'default' }} onClick={() => onSelect?.(name)}>
-                  <rect x={x} y={y} width={width} height={height} fill={fill} fillOpacity={0.7} stroke="rgba(255,255,255,0.4)" />
-                  {width > 60 && height > 24 ? (
-                    <text x={x + 6} y={y + 18} fill="#fff" fontSize={12} fontWeight={600}>
-                      {name}
-                    </text>
-                  ) : null}
-                </g>
-              );
-            }}
+            content={<CustomContent onSelect={onSelect} />}
           >
             <Tooltip
               contentStyle={{
@@ -65,8 +67,10 @@ export function TopicsTreemap({ data, loading, onSelect }: Props) {
                 borderRadius: '8px',
                 color: '#fff',
               }}
-              formatter={(value: number, _name: string, payload: { payload: { name: string; sentiment: number } }) => {
-                return [`${value} mensagens · sent ${payload.payload.sentiment.toFixed(2)}`, payload.payload.name];
+              formatter={(value: number, _name: string, props: any) => {
+                const sentiment = props?.payload?.sentiment ?? 0;
+                const name = props?.payload?.name ?? '';
+                return [`${value} mensagens · sent ${sentiment.toFixed(2)}`, name];
               }}
             />
           </Treemap>

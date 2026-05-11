@@ -53,7 +53,7 @@ export function Header() {
               <Film className="w-5 h-5 text-white" />
             </div>
             <span className="font-bold text-lg bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">
-              CineAnalytics
+              AnalyticsCine
             </span>
           </Link>
 
@@ -68,7 +68,10 @@ export function Header() {
               </Link>
             ))}
 
-            <span className="w-px h-5 bg-gray-300/60 dark:bg-gray-700/60" aria-hidden />
+            <span
+              className="w-px h-5 bg-gray-300/60 dark:bg-gray-700/60"
+              aria-hidden
+            />
 
             <div className="relative">
               <button
@@ -80,7 +83,7 @@ export function Header() {
               >
                 Admin
                 <ChevronDown
-                  className={`w-4 h-4 transition-transform ${adminOpen ? 'rotate-180' : ''}`}
+                  className={`w-4 h-4 transition-transform ${adminOpen ? "rotate-180" : ""}`}
                 />
               </button>
 
@@ -124,7 +127,7 @@ export function Header() {
             suppressHydrationWarning
           >
             <span suppressHydrationWarning>
-              {mounted && theme === 'dark' ? (
+              {mounted && theme === "dark" ? (
                 <Sun className="w-5 h-5 text-amber-400" />
               ) : (
                 <Moon className="w-5 h-5 text-slate-700 dark:text-slate-200" />
