@@ -173,7 +173,7 @@ export default function ConversasPage() {
 
         <div className="glass rounded-2xl border border-white/20 dark:border-white/10 overflow-hidden grid grid-cols-1 md:grid-cols-[320px_1fr] h-[calc(100vh-220px)] min-h-[560px]">
           {/* Lista de chats */}
-          <aside className="border-r border-white/10 flex flex-col bg-white/30 dark:bg-slate-900/40">
+          <aside className="border-r border-white/10 flex flex-col min-h-0 bg-white/30 dark:bg-slate-900/40">
             <div className="p-3 border-b border-white/10">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -246,7 +246,7 @@ export default function ConversasPage() {
           </aside>
 
           {/* Thread */}
-          <section className="flex flex-col min-w-0 bg-gradient-to-br from-white/20 to-white/10 dark:from-slate-900/30 dark:to-slate-900/10">
+          <section className="flex flex-col min-w-0 min-h-0 bg-gradient-to-br from-white/20 to-white/10 dark:from-slate-900/30 dark:to-slate-900/10">
             {!activeChat ? (
               <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">
                 <MessageCircle className="w-12 h-12 mr-3 opacity-30" />
@@ -278,7 +278,7 @@ export default function ConversasPage() {
                 </header>
 
                 {/* Mensagens */}
-                <div className="flex-1 overflow-y-auto p-4 space-y-1">
+                <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-1" style={{ scrollbarGutter: 'stable' }}>
                   {msgLoading && (
                     <div className="text-center text-sm text-gray-400 py-8">Carregando…</div>
                   )}
