@@ -29,15 +29,14 @@ export default function CinemasPage() {
         (showInactive || r.active) &&
         (norm === '' ||
           r.name.toLowerCase().includes(norm) ||
-          r.cinema_id.includes(norm) ||
-          (r.city ?? '').toLowerCase().includes(norm)),
+          r.cinema_id.includes(norm)),
     );
     out = out.slice().sort((a, b) => {
       switch (sort) {
         case 'msgs': return b.message_count - a.message_count;
         case 'users': return b.unique_users - a.unique_users;
-        case 'sent': return b.avg_sentiment - a.avg_sentiment;
-        case 'last': return new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime();
+        case 'sent': return (b.avg_sentiment ?? 0) - (a.avg_sentiment ?? 0);
+        case 'last': return new Date(b.last_message_at ?? 0).getTime() - new Date(a.last_message_at ?? 0).getTime();
       }
     });
     return out;
@@ -63,7 +62,7 @@ export default function CinemasPage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
                 type="search"
-                placeholder="Nome, cidade ou chat_id"
+                placeholder="Nome ou chat_id"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 className="w-full pl-9 pr-4 py-2 rounded-lg bg-white/50 dark:bg-slate-800/50 border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -107,7 +106,6 @@ export default function CinemasPage() {
               <thead className="text-left text-gray-500 dark:text-gray-400 border-b border-white/10">
                 <tr>
                   <th className="py-2">Cinema</th>
-                  <th className="py-2">Cidade</th>
                   <th className="py-2 text-right">Mensagens</th>
                   <th className="py-2 text-right">Usuários</th>
                   <th className="py-2 text-right">Sentimento</th>
@@ -128,13 +126,12 @@ export default function CinemasPage() {
                         <div className="text-xs text-gray-500 font-mono">{r.cinema_id}</div>
                       </Link>
                     </td>
-                    <td className="py-3 text-gray-700 dark:text-gray-300">{r.city ?? '—'}</td>
                     <td className="py-3 text-right">{r.message_count.toLocaleString('pt-BR')}</td>
                     <td className="py-3 text-right">{r.unique_users.toLocaleString('pt-BR')}</td>
                     <td className="py-3 text-right">
                       <SentimentChip value={r.avg_sentiment} />
                     </td>
-                    <td className="py-3 text-right text-gray-500">{relTime(r.last_message_at)}</td>
+                    <td className="py-3 text-right text-gray-500">{r.last_message_at ? relTime(r.last_message_at) : '—'}</td>
                     <td className="py-3">
                       {r.active ? (
                         <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
@@ -165,7 +162,14 @@ export default function CinemasPage() {
   );
 }
 
-function SentimentChip({ value }: { value: number }) {
+function SentimentChip({ value }: { value: number | null | undefined }) {
+  if (value == null) {
+    return (
+      <span className="text-xs px-2 py-0.5 rounded-full bg-slate-500/20 text-slate-700 dark:text-slate-300">
+        N/A
+      </span>
+    );
+  }
   const cls =
     value > 0.2
       ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'

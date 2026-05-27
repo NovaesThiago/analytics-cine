@@ -48,6 +48,8 @@ export default function CinemaProfile({ params }: { params: Promise<{ id: string
     };
   }, [id]);
 
+  const avgSentiment = profile?.avg_sentiment;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-slate-950 dark:via-slate-900 dark:to-purple-950">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -65,7 +67,6 @@ export default function CinemaProfile({ params }: { params: Promise<{ id: string
             </h1>
             <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600 dark:text-gray-400">
               <span className="font-mono">{id}</span>
-              {profile?.city && <span>· {profile.city}</span>}
               {profile && (
                 <span
                   className={`text-xs px-2 py-0.5 rounded-full ${
@@ -110,20 +111,20 @@ export default function CinemaProfile({ params }: { params: Promise<{ id: string
           <StatCard
             title="Sentimento médio"
             value={
-              profile
-                ? `${profile.avg_sentiment >= 0 ? '+' : ''}${profile.avg_sentiment.toFixed(2)}`
+              avgSentiment != null
+                ? `${avgSentiment >= 0 ? '+' : ''}${avgSentiment.toFixed(2)}`
                 : '—'
             }
             icon={BarChart3}
             gradient={
-              profile && profile.avg_sentiment < 0
+              avgSentiment != null && avgSentiment < 0
                 ? 'from-rose-500 to-rose-600'
                 : 'from-emerald-500 to-emerald-600'
             }
           />
           <StatCard
             title="Última mensagem"
-            value={profile ? relTime(profile.last_message_at) : '—'}
+            value={profile?.last_message_at ? relTime(profile.last_message_at) : '—'}
             icon={Clapperboard}
             gradient="from-pink-500 to-pink-600"
           />
