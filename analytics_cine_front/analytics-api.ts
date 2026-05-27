@@ -244,165 +244,7 @@ function rangeParams(args: CommonRangeArgs = {}) {
   };
 }
 
-// Helper: tenta o endpoint real, cai para fallback se 404/erro de rede.
-async function safeGet<T>(url: string, params: Record<string, unknown> | undefined, fallback: T): Promise<T> {
-  try {
-    const r = await api.get(url, { params });
-    if (r.data == null) return fallback;
-    return r.data as T;
-  } catch {
-    return fallback;
-  }
-}
-
-// ----- Mocks (para páginas novas enquanto o backend ainda não expõe) -------
-
-function hAgo(h: number): string {
-  return new Date(Date.now() - h * 3_600_000).toISOString();
-}
-function dAgo(d: number): string {
-  return new Date(Date.now() - d * 86_400_000).toISOString();
-}
-
-const MOCK = {
-  health(): BotHealth {
-    return {
-      status: 'ok',
-      uptime_seconds: 18 * 86400 + 4 * 3600 + 12 * 60,
-      last_heartbeat: new Date(Date.now() - 4_000).toISOString(),
-      worker_latency_ms: 142,
-      queue_depth: 0,
-      queue_capacity: 1024,
-      errors_24h: 7,
-      model_version: 'ptbr/v1.3',
-      build_sha: 'a4f9c2',
-    };
-  },
-  pipeline(): PipelineStage[] {
-    return [
-      { stage: 'ingest',    total: 184_320, done: 184_320, errors: 0,  avg_latency_ms: 12 },
-      { stage: 'sentiment', total: 184_320, done: 182_104, errors: 11, avg_latency_ms: 86 },
-      { stage: 'intent',    total: 184_320, done: 181_002, errors: 18, avg_latency_ms: 92 },
-      { stage: 'topics',    total: 184_320, done: 178_540, errors: 27, avg_latency_ms: 118 },
-      { stage: 'embed',     total: 184_320, done: 184_022, errors: 4,  avg_latency_ms: 152 },
-      { stage: 'predict',   total: 184_320, done:  92_800, errors: 0,  avg_latency_ms: 240 },
-    ];
-  },
-  logs(): LogEntry[] {
-    const now = Date.now();
-    return [
-      { id: 'l1', ts: new Date(now -   42_000).toISOString(), level: 'info',  source: 'worker.nlp',     message: 'sentiment.batch processed 256 msgs in 21.4s' },
-      { id: 'l2', ts: new Date(now -  120_000).toISOString(), level: 'warn',  source: 'worker.embed',   message: 'voyage rate limit at 80% — backing off 2.4s' },
-      { id: 'l3', ts: new Date(now -  240_000).toISOString(), level: 'info',  source: 'api.analytics',  message: 'cache miss /analytics/heatmap (cold start 412ms)' },
-      { id: 'l4', ts: new Date(now -  610_000).toISOString(), level: 'error', source: 'worker.topics',  message: 'topic_extract failed for chat_id=-1001234 (timeout)' },
-      { id: 'l5', ts: new Date(now -  812_000).toISOString(), level: 'info',  source: 'bot.telegram',   message: 'webhook ack 200 (84 events)' },
-      { id: 'l6', ts: new Date(now - 1_320_000).toISOString(),level: 'warn',  source: 'worker.predict', message: 'forecast model drift = 0.041 (threshold 0.05)' },
-      { id: 'l7', ts: new Date(now - 2_104_000).toISOString(),level: 'info',  source: 'cron.daily',     message: 'predictions.daily generated for 2026-05-06' },
-    ];
-  },
-  moderation(): ModerationItem[] {
-    return [
-      { id: 1, chat_id: '-1001234', cinema_name: 'Cinépolis Morumbi',     text: 'que filme HORRÍVEL nunca mais piso aqui',                              ts: hAgo(0.4), reason: 'sentiment_extreme', sentiment_score: -0.92, user_handle: '@mariana_s', status: 'pending' },
-      { id: 2, chat_id: '-1009876', cinema_name: 'Cinemark Eldorado',     text: 'compre ingressos baratos em meusite.xyz/promo',                        ts: hAgo(1.1), reason: 'spam_pattern',      user_handle: '@deal_4567', status: 'pending' },
-      { id: 3, chat_id: '-1004567', cinema_name: 'UCI Anália Franco',     text: 'sessão atrasou 40 min e ninguém deu satisfação, isso é um absurdo!!!',ts: hAgo(2.6), reason: 'sentiment_extreme', sentiment_score: -0.81, user_handle: '@joao.r',   status: 'pending' },
-      { id: 4, chat_id: '-1003322', cinema_name: 'Petra Belas Artes',     text: 'palavra-chave detectada: violência, contexto crítica de filme',       ts: hAgo(5.0), reason: 'flagged_keyword',  user_handle: '@cinefila', status: 'pending' },
-      { id: 5, chat_id: '-1001234', cinema_name: 'Cinépolis Morumbi',     text: 'precisa rever a moderação do trailer mostrado antes do filme',        ts: hAgo(7.2), reason: 'manual_review',    user_handle: '@silvio.m', status: 'pending' },
-    ];
-  },
-  cinemas(): CinemaRow[] {
-    return [
-      { cinema_id: '-1001234', name: 'Cinépolis Morumbi',     city: 'São Paulo',      active: true,  message_count: 28_412, unique_users: 1_842, avg_sentiment:  0.31, last_message_at: hAgo(0.2) },
-      { cinema_id: '-1009876', name: 'Cinemark Eldorado',     city: 'São Paulo',      active: true,  message_count: 22_104, unique_users: 1_511, avg_sentiment:  0.42, last_message_at: hAgo(0.4) },
-      { cinema_id: '-1004567', name: 'UCI Anália Franco',     city: 'São Paulo',      active: true,  message_count: 18_440, unique_users: 1_204, avg_sentiment:  0.18, last_message_at: hAgo(1.1) },
-      { cinema_id: '-1003322', name: 'Petra Belas Artes',     city: 'São Paulo',      active: true,  message_count: 12_780, unique_users:   942, avg_sentiment:  0.55, last_message_at: hAgo(2.0) },
-      { cinema_id: '-1005566', name: 'Estação NET Botafogo',  city: 'Rio de Janeiro', active: true,  message_count:  9_320, unique_users:   712, avg_sentiment:  0.48, last_message_at: hAgo(2.4) },
-      { cinema_id: '-1007890', name: 'Cinemark Recife Plaza', city: 'Recife',         active: true,  message_count:  7_812, unique_users:   504, avg_sentiment:  0.22, last_message_at: hAgo(3.6) },
-      { cinema_id: '-1006543', name: 'Espaço Itaú Pompeia',   city: 'São Paulo',      active: false, message_count:  6_104, unique_users:   388, avg_sentiment:  0.29, last_message_at: hAgo(48.0) },
-      { cinema_id: '-1002211', name: 'Cinépolis JK',          city: 'São Paulo',      active: true,  message_count:  5_402, unique_users:   341, avg_sentiment:  0.36, last_message_at: hAgo(4.2) },
-    ];
-  },
-  users(): UserRow[] {
-    return [
-      { user_id: '12345', handle: '@mariana_s',   cinema_id: '-1001234', message_count: 412, avg_sentiment: -0.18, first_seen: dAgo(120), last_seen: hAgo(0.4),  status: 'active' },
-      { user_id: '12346', handle: '@deal_4567',   cinema_id: '-1009876', message_count: 188, avg_sentiment:  0.04, first_seen: dAgo( 32), last_seen: hAgo(1.1),  status: 'active' },
-      { user_id: '12347', handle: '@joao.r',      cinema_id: '-1004567', message_count: 142, avg_sentiment: -0.42, first_seen: dAgo( 88), last_seen: hAgo(2.6),  status: 'active' },
-      { user_id: '12348', handle: '@cinefila',    cinema_id: '-1003322', message_count: 312, avg_sentiment:  0.55, first_seen: dAgo(204), last_seen: hAgo(5.0),  status: 'active' },
-      { user_id: '12349', handle: '@silvio.m',    cinema_id: '-1001234', message_count:  84, avg_sentiment:  0.21, first_seen: dAgo( 41), last_seen: hAgo(7.2),  status: 'active' },
-      { user_id: '12350', handle: '@bot_promo01', cinema_id: '-1009876', message_count: 902, avg_sentiment:  0.02, first_seen: dAgo( 12), last_seen: hAgo(0.8),  status: 'banned' },
-      { user_id: '12351', handle: '@anonimo_xyz', cinema_id: '-1005566', message_count:  62, avg_sentiment:  0.33, first_seen: dAgo( 60), last_seen: hAgo(12.0), status: 'opted_out' },
-    ];
-  },
-  audit(): AuditEntry[] {
-    return [
-      { id: 1, ts: hAgo(0.2), actor: 'br@brnx.com.br',  action: 'config.update',   scope: 'sentiment.threshold_neg', before: '-0.50', after: '-0.45', ip: '189.42.10.4' },
-      { id: 2, ts: hAgo(2.1), actor: 'br@brnx.com.br',  action: 'moderation.hide', scope: 'message:#9871',                                            ip: '189.42.10.4' },
-      { id: 3, ts: hAgo(8.0), actor: 'mod@brnx.com.br', action: 'user.ban',        scope: 'user:@bot_promo01',                                        ip: '187.55.40.2' },
-      { id: 4, ts: hAgo(26),  actor: 'br@brnx.com.br',  action: 'cinema.toggle',   scope: 'cinema:-1006543', before: 'active=true', after: 'active=false', ip: '189.42.10.4' },
-      { id: 5, ts: hAgo(48),  actor: 'system',          action: 'predictions.run', scope: 'kind=demand,scope=daily',                                   ip: '—' },
-      { id: 6, ts: hAgo(72),  actor: 'br@brnx.com.br',  action: 'topic.merge',     scope: 'topics:[ingresso, ingressos] → ingresso',                   ip: '189.42.10.4' },
-    ];
-  },
-  config(): AIConfig {
-    return {
-      sentiment_threshold_neg: -0.45,
-      sentiment_threshold_pos:  0.35,
-      intent_min_confidence:    0.62,
-      topic_min_count:          12,
-      embed_dim:                1024,
-      active_model:             'ptbr/v1.3',
-      candidate_models:         ['ptbr/v1.3', 'ptbr/v1.2', 'multi/v0.9-experimental'],
-      stopwords:                ['o', 'a', 'de', 'que', 'e', 'do', 'da', 'em', 'um', 'para'],
-      prompt_classifier:
-        'Você é um classificador de sentimento para mensagens de público de cinema em pt-BR.\nRotule cada mensagem como NEG, NEU ou POS, devolvendo também um score em [-1,1]...',
-    };
-  },
-  exports(): ExportJob[] {
-    return [
-      { id: 'exp_001', kind: 'csv',      scope: 'sentiment-trend / 2026-04', status: 'done',    requested_by: 'br@brnx.com.br',  requested_at: hAgo(0.4),  completed_at: hAgo(0.3), download_url: '#' },
-      { id: 'exp_002', kind: 'pdf',      scope: 'weekly-cinema:-1001234',     status: 'running', requested_by: 'br@brnx.com.br',  requested_at: hAgo(0.05) },
-      { id: 'exp_003', kind: 'snapshot', scope: 'overview view',              status: 'done',    requested_by: 'br@brnx.com.br',  requested_at: hAgo(2.4),  completed_at: hAgo(2.4), download_url: '#' },
-      { id: 'exp_004', kind: 'csv',      scope: 'movies-buzz / 2026-Q2',      status: 'queued',  requested_by: 'mod@brnx.com.br', requested_at: hAgo(0.01) },
-      { id: 'exp_005', kind: 'pdf',      scope: 'audit-log / 2026-04',        status: 'failed',  requested_by: 'br@brnx.com.br',  requested_at: hAgo(20),   completed_at: hAgo(20) },
-    ];
-  },
-  anomalies(): Anomaly[] {
-    return [
-      { id: 'a1', ts: hAgo(0.6),  cinema_id: '-1004567', cinema_name: 'UCI Anália Franco',   kind: 'sentiment_drop', delta: -0.34, description: 'queda média de sentimento em 6h' },
-      { id: 'a2', ts: hAgo(2.4),  cinema_id: '-1009876', cinema_name: 'Cinemark Eldorado',   kind: 'volume_spike',   delta:  3.20, description: 'pico de mensagens 3.2× a média' },
-      { id: 'a3', ts: hAgo(18.0), cinema_id: '-1006543', cinema_name: 'Espaço Itaú Pompeia', kind: 'volume_drop',    delta: -0.92, description: 'sem mensagens em 24h (cinema ativo)' },
-    ];
-  },
-
-  chats(): ChatSummary[] {
-    return [
-      { chat_id: '-1001234', cinema_name: 'Cinépolis Morumbi',     city: 'São Paulo',      member_count: 1842, last_message: 'alguém viu a sessão das 21h?',                last_ts: hAgo(0.05), last_sender: '@mariana_s',  unread_count: 3, message_count: 28412 },
-      { chat_id: '-1009876', cinema_name: 'Cinemark Eldorado',     city: 'São Paulo',      member_count: 1511, last_message: 'os ingressos do feriado já abriram',         last_ts: hAgo(0.4),  last_sender: '@cine.bot',   unread_count: 0, message_count: 22104 },
-      { chat_id: '-1004567', cinema_name: 'UCI Anália Franco',     city: 'São Paulo',      member_count: 1204, last_message: 'sessão atrasou 40 min e ninguém deu satisfação', last_ts: hAgo(2.6),  last_sender: '@joao.r',     unread_count: 2, message_count: 18440 },
-      { chat_id: '-1003322', cinema_name: 'Petra Belas Artes',     city: 'São Paulo',      member_count:  942, last_message: 'a programação cult dessa semana é incrível',  last_ts: hAgo(5.0),  last_sender: '@cinefila',   unread_count: 0, message_count: 12780 },
-      { chat_id: '-1005566', cinema_name: 'Estação NET Botafogo',  city: 'Rio de Janeiro', member_count:  712, last_message: 'pessoal, alguém vai no Cabaret hoje?',       last_ts: hAgo(7.2),  last_sender: '@anaclara',   unread_count: 1, message_count:  9320 },
-      { chat_id: '-1007890', cinema_name: 'Cinemark Recife Plaza', city: 'Recife',         member_count:  504, last_message: 'a sala 5 tá com som baixo de novo',          last_ts: hAgo(20),   last_sender: '@pedroh',     unread_count: 0, message_count:  7812 },
-      { chat_id: '-1002211', cinema_name: 'Cinépolis JK',          city: 'São Paulo',      member_count:  341, last_message: 'pré-estreia confirmada para sexta',           last_ts: hAgo(36),   last_sender: '@cine.bot',   unread_count: 0, message_count:  5402 },
-    ];
-  },
-
-  // Conversa simulada com mistura de usuários e o bot.
-  chatMessages(chatId: string): ChatMessage[] {
-    const t = (h: number) => hAgo(h);
-    const seed = chatId.slice(-4);
-    const cn = MOCK.chats().find((c) => c.chat_id === chatId)?.cinema_name ?? chatId;
-    return [
-      { id: `${seed}-1`,  chat_id: chatId, text: 'Bom dia pessoal! Quem vai conferir o lançamento de hoje?',                                          timestamp: t(6.5),  sender_handle: '@mariana_s',  sender_name: 'Mariana Silva',     is_bot: false, sentiment_label: 'positive', intent: 'small_talk' },
-      { id: `${seed}-2`,  chat_id: chatId, text: 'Eu vou! Sessão das 19h. Já comprei ingresso pelo app.',                                              timestamp: t(6.3),  sender_handle: '@joao.r',     sender_name: 'João Ribeiro',      is_bot: false, sentiment_label: 'positive', intent: 'small_talk' },
-      { id: `${seed}-3`,  chat_id: chatId, text: `Olá! 👋 Para o ${cn}, hoje temos: 14h, 17h, 19h e 21h45. Sala 5 com Dolby Atmos. Bons filmes!`,        timestamp: t(6.2),  sender_handle: '@cine.bot',   sender_name: 'CineBot',           is_bot: true,  intent: 'info_session' },
-      { id: `${seed}-4`,  chat_id: chatId, text: 'A pipoca tá um absurdo de cara hoje em dia 😡',                                                      timestamp: t(4.0),  sender_handle: '@silvio.m',   sender_name: 'Silvio Mendes',     is_bot: false, sentiment_label: 'negative', intent: 'complaint' },
-      { id: `${seed}-5`,  chat_id: chatId, text: 'Concordo, mas o filme em si vale a pena, viu',                                                       timestamp: t(3.8),  sender_handle: '@cinefila',   sender_name: 'Cinéfila',          is_bot: false, sentiment_label: 'neutral',  intent: 'small_talk' },
-      { id: `${seed}-6`,  chat_id: chatId, text: 'Alguém viu o filme devorador de umas coisa la? Ouvi dizer que é bom',                               timestamp: t(2.1),  sender_handle: '@anaclara',   sender_name: 'Ana Clara',         is_bot: false, sentiment_label: 'positive', intent: 'recommendation' },
-      { id: `${seed}-7`,  chat_id: chatId, text: '🎬 Você quis dizer **Devorador de Estrelas** (2023)? Está em cartaz na sala 3 às 21h. Sinopse: um documentário sobre o colapso de uma estrela vista por três astrônomos rivais.', timestamp: t(2.0),  sender_handle: '@cine.bot',   sender_name: 'CineBot',           is_bot: true,  intent: 'movie_resolve', reply_to_id: `${seed}-6` },
-      { id: `${seed}-8`,  chat_id: chatId, text: 'Issoooo! Obrigada hahaha sempre esqueço o nome',                                                     timestamp: t(1.95), sender_handle: '@anaclara',   sender_name: 'Ana Clara',         is_bot: false, sentiment_label: 'positive', intent: 'thanks' },
-      { id: `${seed}-9`,  chat_id: chatId, text: 'alguém viu a sessão das 21h?',                                                                       timestamp: t(0.05), sender_handle: '@mariana_s',  sender_name: 'Mariana Silva',     is_bot: false, sentiment_label: 'neutral',  intent: 'question' },
-    ];
-  },
-};
+// ----- API Client ----------------------------------------------------------
 
 export const analyticsAPI = {
   // Fase 1
@@ -469,103 +311,84 @@ export const analyticsAPI = {
     return response.data || [];
   },
 
-  // Fase 4 — operações
+  // Fase 4 — operações (API real, sem fallback para mock)
   async getHealth(): Promise<BotHealth> {
-    return safeGet<BotHealth>('/ops/health', undefined, MOCK.health());
+    const response = await api.get('/ops/health');
+    return response.data;
   },
   async getPipeline(): Promise<PipelineStage[]> {
-    return safeGet<PipelineStage[]>('/ops/pipeline', undefined, MOCK.pipeline());
+    const response = await api.get('/ops/pipeline');
+    return response.data || [];
   },
   async getLogs(limit = 50): Promise<LogEntry[]> {
-    return safeGet<LogEntry[]>('/ops/logs', { limit }, MOCK.logs());
+    const response = await api.get('/ops/logs', { params: { limit } });
+    return response.data || [];
   },
   async getModeration(args: { status?: string; limit?: number } = {}): Promise<ModerationItem[]> {
-    return safeGet<ModerationItem[]>('/ops/moderation', args as Record<string, unknown>, MOCK.moderation());
+    const response = await api.get('/ops/moderation', { params: args });
+    return response.data || [];
   },
   async moderationAction(id: number, action: 'hide' | 'resolve' | 'ban'): Promise<{ ok: boolean }> {
-    try {
-      const r = await api.post(`/ops/moderation/${id}/${action}`);
-      return r.data ?? { ok: true };
-    } catch {
-      return { ok: true };
-    }
+    const response = await api.post(`/ops/moderation/${id}/${action}`);
+    return response.data;
   },
   async getAnomalies(): Promise<Anomaly[]> {
-    return safeGet<Anomaly[]>('/ops/anomalies', undefined, MOCK.anomalies());
+    const response = await api.get('/ops/anomalies');
+    return response.data || [];
   },
 
-  // Fase 4 — governança
+  // Fase 4 — governança (API real, sem fallback para mock)
   async getCinemasFull(): Promise<CinemaRow[]> {
-    return safeGet<CinemaRow[]>('/gov/cinemas', undefined, MOCK.cinemas());
+    const response = await api.get('/gov/cinemas');
+    return response.data || [];
   },
   async getCinemaProfile(id: string): Promise<CinemaRow | null> {
-    const fallback = MOCK.cinemas().find((c) => c.cinema_id === id) ?? null;
-    return safeGet<CinemaRow | null>(`/gov/cinemas/${encodeURIComponent(id)}`, undefined, fallback);
+    const response = await api.get(`/gov/cinemas/${encodeURIComponent(id)}`);
+    return response.data;
   },
-  async getUsersFull(): Promise<UserRow[]> {
-    return safeGet<UserRow[]>('/gov/users', undefined, MOCK.users());
+  async getUsersFull(args: { cinema_id?: string; status?: string } = {}): Promise<UserRow[]> {
+    const response = await api.get('/gov/users', { params: args });
+    return response.data || [];
   },
   async userAction(id: string, action: 'ban' | 'unban' | 'opt_out'): Promise<{ ok: boolean }> {
-    try {
-      const r = await api.post(`/gov/users/${id}/${action}`);
-      return r.data ?? { ok: true };
-    } catch {
-      return { ok: true };
-    }
+    const response = await api.post(`/gov/users/${id}/${action}`);
+    return response.data;
   },
-  async getAudit(): Promise<AuditEntry[]> {
-    return safeGet<AuditEntry[]>('/gov/audit', undefined, MOCK.audit());
+  async getAudit(limit = 100): Promise<AuditEntry[]> {
+    const response = await api.get('/gov/audit', { params: { limit } });
+    return response.data || [];
   },
   async getAIConfig(): Promise<AIConfig> {
-    return safeGet<AIConfig>('/gov/config', undefined, MOCK.config());
+    const response = await api.get('/gov/config');
+    return response.data;
   },
   async saveAIConfig(cfg: Partial<AIConfig>): Promise<{ ok: boolean }> {
-    try {
-      const r = await api.put('/gov/config', cfg);
-      return r.data ?? { ok: true };
-    } catch {
-      return { ok: true };
-    }
+    const response = await api.put('/gov/config', cfg);
+    return response.data;
   },
   async runPredictionsNow(scope: string): Promise<{ ok: boolean; job_id: string }> {
-    try {
-      const r = await api.post('/ops/predictions/run', { scope });
-      return r.data ?? { ok: true, job_id: 'job_' + Math.random().toString(36).slice(2, 8) };
-    } catch {
-      return { ok: true, job_id: 'job_' + Math.random().toString(36).slice(2, 8) };
-    }
+    const response = await api.post('/ops/predictions/run', { scope });
+    return response.data;
   },
 
-  // Fase 4 — exports
+  // Fase 4 — exports (API real, sem fallback para mock)
   async getExports(): Promise<ExportJob[]> {
-    return safeGet<ExportJob[]>('/ops/exports', undefined, MOCK.exports());
+    const response = await api.get('/ops/exports');
+    return response.data || [];
   },
   async createExport(input: { kind: ExportJob['kind']; scope: string }): Promise<ExportJob> {
-    try {
-      const r = await api.post('/ops/exports', input);
-      return r.data;
-    } catch {
-      return {
-        id: 'exp_' + Math.random().toString(36).slice(2, 8),
-        kind: input.kind,
-        scope: input.scope,
-        status: 'queued',
-        requested_by: 'br@brnx.com.br',
-        requested_at: new Date().toISOString(),
-      };
-    }
+    const response = await api.post('/ops/exports', input);
+    return response.data;
   },
 
   // Fase 5 — conversas (chat estilo WhatsApp Web)
   async getChats(): Promise<ChatSummary[]> {
-    return safeGet<ChatSummary[]>('/chat/list', undefined, MOCK.chats());
+    const response = await api.get('/chat/list');
+    return response.data || [];
   },
   async getChatMessages(chatId: string, limit = 200): Promise<ChatMessage[]> {
-    return safeGet<ChatMessage[]>(
-      `/chat/${encodeURIComponent(chatId)}/messages`,
-      { limit },
-      MOCK.chatMessages(chatId),
-    );
+    const response = await api.get(`/chat/${encodeURIComponent(chatId)}/messages`, { params: { limit } });
+    return response.data || [];
   },
   async sendBotMessage(chatId: string, text: string, replyToId?: number | string): Promise<ChatMessage> {
     const optimistic: ChatMessage = {
