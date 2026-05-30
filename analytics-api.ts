@@ -1,6 +1,12 @@
 import axios from 'axios';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+
+/** Resolve uma URL relativa da API (ex.: download_url) para absoluta. */
+export function apiURL(path: string): string {
+  if (!path) return path;
+  return path.startsWith('http') ? path : `${API_BASE_URL}${path}`;
+}
 
 // ----- Tipos das Fases 1-2 (existentes) ------------------------------------
 
@@ -417,8 +423,8 @@ export const analyticsAPI = {
         const msg = e.response.data?.error || `HTTP ${e.response.status}`;
         throw new Error(msg);
       }
-      // Erro de rede / backend offline — fallback otimista pra demo.
-      return optimistic;
+      // Erro de rede / backend offline — propaga para a UI tratar (sem mock).
+      throw new Error(e.message || 'Falha de rede ao enviar mensagem');
     }
   },
 };
