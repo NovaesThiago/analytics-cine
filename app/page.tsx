@@ -58,7 +58,7 @@ export default function Dashboard() {
   }, [startDate, endDate]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-10">
       {/* Cabeçalho editorial */}
       <div className="mb-8 animate-rise">
         <span className="pill pill-lime mb-4">

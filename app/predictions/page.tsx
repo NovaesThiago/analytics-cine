@@ -22,7 +22,7 @@ export default function PredictionsPage() {
   }, [kind]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <h1 className="text-2xl font-bold">Predições</h1>
       <div className="glass rounded-2xl p-4 border border-white/20 dark:border-white/10">
         <label className="flex flex-col text-sm">

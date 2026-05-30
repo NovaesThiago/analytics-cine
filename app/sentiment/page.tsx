@@ -39,7 +39,7 @@ export default function SentimentPage() {
   }, [startDate, endDate, cinemaId]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <h1 className="text-2xl font-bold">Análise de Sentimento</h1>
       <FiltersBar />
       <div className="grid lg:grid-cols-3 gap-6">

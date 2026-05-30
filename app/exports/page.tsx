@@ -51,7 +51,7 @@ export default function ExportsPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-transparent via-transparent to-transparent dark:from-transparent dark:via-transparent dark:to-transparent">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div>
           <h1 className="font-display text-4xl font-extrabold tracking-tight text-ink mb-2">
             Exports & Relatórios

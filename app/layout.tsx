@@ -53,7 +53,7 @@ export default function RootLayout({
               {children}
             </main>
             <footer className="border-t border-line mt-20">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-muted">
+              <div className="w-full px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-muted">
                 <div className="flex items-center gap-2">
                   <span className="inline-block w-2 h-2 rounded-full bg-lime" />
                   <span className="font-display font-semibold text-ink">CineAnalytics</span>
