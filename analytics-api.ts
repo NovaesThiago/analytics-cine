@@ -240,7 +240,44 @@ export interface ChatMessage {
 const api = axios.create({
   baseURL: `${API_BASE_URL}/api/v1`,
   timeout: 15000,
+  withCredentials: true, // envia/recebe o cookie de sessão (cine_session)
 });
+
+// Em 401 (sessão ausente/expirada) leva o usuário ao login — sem dados falsos.
+api.interceptors.response.use(
+  (r) => r,
+  (error) => {
+    if (
+      typeof window !== 'undefined' &&
+      error?.response?.status === 401 &&
+      !window.location.pathname.startsWith('/login')
+    ) {
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  },
+);
+
+export interface AuthUser {
+  id: number;
+  email: string;
+  name?: string;
+  role: string;
+}
+
+export const authAPI = {
+  async login(email: string, password: string): Promise<AuthUser> {
+    const r = await api.post('/auth/login', { email, password });
+    return r.data;
+  },
+  async logout(): Promise<void> {
+    await api.post('/auth/logout');
+  },
+  async me(): Promise<AuthUser> {
+    const r = await api.get('/auth/me');
+    return r.data;
+  },
+};
 
 function rangeParams(args: CommonRangeArgs = {}) {
   return {

@@ -2,13 +2,14 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useTheme } from './theme-provider';
-import { Sun, Moon, Clapperboard, ChevronDown } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useTheme } from '../theme-provider';
+import { Sun, Moon, Clapperboard, ChevronDown, LogOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { authAPI } from '@/analytics-api';
 
 const ANALYTICS_NAV: [string, string][] = [
-  ['/', 'Dashboard'],
+  ['/dashboard', 'Dashboard'],
   ['/conversas', 'Conversas'],
   ['/sentiment', 'Sentimento'],
   ['/topics', 'Tópicos'],
@@ -30,8 +31,17 @@ const ADMIN_NAV: [string, string][] = [
 export function Header() {
   const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
+  const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+
+  async function handleLogout() {
+    try {
+      await authAPI.logout();
+    } finally {
+      router.push('/login');
+    }
+  }
 
   useEffect(() => {
     setMounted(true);
@@ -53,7 +63,7 @@ export function Header() {
     <header className="sticky top-0 z-50 backdrop-blur-xl bg-bg/80 border-b border-line">
       <div className="w-full px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          <Link href="/" className="flex items-center gap-2.5 group">
+          <Link href="/dashboard" className="flex items-center gap-2.5 group">
             <span className="grid place-items-center w-9 h-9 rounded-xl bg-lime text-on-lime shadow-[0_8px_20px_-8px_rgba(197,245,74,0.8)] group-hover:rotate-[-6deg] transition-transform">
               <Clapperboard className="w-5 h-5" strokeWidth={2.4} />
             </span>
@@ -129,21 +139,32 @@ export function Header() {
             </div>
           </nav>
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="grid place-items-center w-9 h-9 rounded-xl bg-surface-2 border border-line hover:border-line-strong transition-colors"
-            aria-label="Alternar tema"
-            suppressHydrationWarning
-          >
-            <span suppressHydrationWarning>
-              {mounted && theme === 'dark' ? (
-                <Sun className="w-5 h-5 text-lime" />
-              ) : (
-                <Moon className="w-5 h-5 text-ink-soft" />
-              )}
-            </span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="grid place-items-center w-9 h-9 rounded-xl bg-surface-2 border border-line hover:border-line-strong transition-colors"
+              aria-label="Alternar tema"
+              suppressHydrationWarning
+            >
+              <span suppressHydrationWarning>
+                {mounted && theme === 'dark' ? (
+                  <Sun className="w-5 h-5 text-lime" />
+                ) : (
+                  <Moon className="w-5 h-5 text-ink-soft" />
+                )}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="grid place-items-center w-9 h-9 rounded-xl bg-surface-2 border border-line hover:border-line-strong hover:text-neg transition-colors text-ink-soft"
+              aria-label="Sair"
+              title="Sair"
+            >
+              <LogOut className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Nav mobile — pílulas roláveis */}

@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { analyticsAPI, MessageStats, DailyCount, CinemaCount, HourlyCount } from '@/analytics-api';
-import { StatsCards } from './StatsCards';
-import { DailyTrendChart } from './DailyTrendChart';
-import { TopCinemasChart } from './TopCinemasChart';
-import { CinemaDistributionChart } from './CinemaDistributionChart';
-import { HourlyDistributionChart } from './HourlyDistributionChart';
+import { StatsCards } from '../StatsCards';
+import { DailyTrendChart } from '../DailyTrendChart';
+import { TopCinemasChart } from '../TopCinemasChart';
+import { CinemaDistributionChart } from '../CinemaDistributionChart';
+import { HourlyDistributionChart } from '../HourlyDistributionChart';
 import { RefreshCw, CalendarRange } from 'lucide-react';
 
 export default function Dashboard() {

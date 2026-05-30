@@ -1,11 +1,10 @@
-// app/layout.tsx
+// app/layout.tsx — shell raiz (apenas html/body + tema). Header/filtros vivem
+// no grupo (app), pois a landing e o login (grupo public) não os usam.
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Manrope, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "./theme-provider";
-import { Header } from "./Header";
 import { ThemeScript } from "./theme-script";
-import { FiltersProvider } from "./FiltersContext";
 
 // Display — grotesca com caráter, para títulos grandes
 const bricolage = Bricolage_Grotesque({
@@ -29,8 +28,8 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CineAnalytics — Cinema Intelligence",
-  description: "Painel de inteligência para conversas, sentimento e tendências de cinema.",
+  title: "CineAnalytics — Inteligência de público de cinema",
+  description: "Colete, analise e antecipe o comportamento do público de cinema no Telegram.",
 };
 
 export default function RootLayout({
@@ -46,23 +45,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <ThemeScript />
-        <ThemeProvider>
-          <FiltersProvider>
-            <Header />
-            <main className="flex-1">
-              {children}
-            </main>
-            <footer className="border-t border-line mt-20">
-              <div className="w-full px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-muted">
-                <div className="flex items-center gap-2">
-                  <span className="inline-block w-2 h-2 rounded-full bg-lime" />
-                  <span className="font-display font-semibold text-ink">CineAnalytics</span>
-                </div>
-                <p>© {new Date().getFullYear()} — Cinema intelligence, em tempo real.</p>
-              </div>
-            </footer>
-          </FiltersProvider>
-        </ThemeProvider>
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );
