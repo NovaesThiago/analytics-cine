@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { authAPI } from '@/analytics-api';
 import {
-  Clapperboard, Mail, Lock, Loader2, ArrowRight, TrendingUp, Film, ShieldCheck,
+  Clapperboard, Mail, Lock, Loader2, ArrowRight, TrendingUp, Film, ShieldCheck, Eye, EyeOff,
 } from 'lucide-react';
 
 type Tab = 'signin' | 'signup' | 'recovery';
@@ -15,6 +15,7 @@ export default function LoginPage() {
   const [tab, setTab] = useState<Tab>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [human, setHuman] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,9 +135,17 @@ export default function LoginPage() {
                 <div className="relative mt-1.5">
                   <Lock className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
-                    type="password" required value={password} onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••" className="input-cine !pl-9" autoComplete="current-password"
+                    type={showPassword ? 'text' : 'password'} required value={password} onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••" className="input-cine !pl-9 !pr-9" autoComplete="current-password"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </label>
 
