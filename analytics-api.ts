@@ -1,6 +1,10 @@
 import axios from 'axios';
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+// '??' (não '||'): em produção NEXT_PUBLIC_API_URL fica setada como string
+// vazia de propósito, pra usar caminho relativo (mesmo domínio, via proxy
+// em next.config.ts — ver comentário lá). Só cai no default de localhost
+// quando a variável está mesmo ausente (dev sem .env.local).
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
 /** Resolve uma URL relativa da API (ex.: download_url) para absoluta. */
 export function apiURL(path: string): string {
